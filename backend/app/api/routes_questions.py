@@ -1,0 +1,100 @@
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+from typing import Optional, List
+from app.db.data_store import db
+from app.nlp.quality_gate import quality_gate
+from app.nlp.dedup_engine import dedup_engine
+from app.nlp.difficulty_calibrator import difficulty_calibrator
+
+router = APIRouter(prefix="/questions", tags=["Questions & Quality Gate"])
+
+class ValidationRequest(BaseModel):
+    text: str
+    module_no: int
+
+class IngestQuestionRequest(BaseModel):
+    text: str
+    module_no: int
+    marks: int
+    co: str
+    bloom: str
+    setter_id: str
+
+@router.get("")
+def get_questions(decrypt: bool = Query(True, description="Toggle between decrypted plaintext and raw encrypted ciphertext")):
+    questions = db.get_questions(decrypt_for_display=decrypt)
+    return {
+        "total": len(questions),
+        "is_decrypted_view": decrypt,
+        "questions": questions
+    }
+
+@router.post("/validate")
+def validate_question(req: ValidationRequest):
+    """
+    Runs Member 1's NLP Quality Gate:
+    1. Spelling and grammar check
+    2. Syllabus topic verification
+    3. Bloom's cognitive taxonomy classification
+    4. Semantic Paraphrase Deduplication check against the bank
+    """
+    raw_bank = db.get_questions(decrypt_for_display=True)
+    
+    # 1. Quality gate & Bloom
+    qg_result = quality_gate.run_full_quality_check(
+        text=req.text,
+        module_no=req.module_no,
+        syllabus_modules=db.get_syllabus()
+    )
+
+    # 2. Semantic Duplicate Check
+    dedup_result = dedup_engine.check_new_question_duplicates(
+        new_question=req.text,
+        module_no=req.module_no,
+        existing_bank=raw_bank
+    )
+
+    # 3. Difficulty estimation & calibration
+    bloom_level = qg_result.get("bloom", {}).get("bloom_level", "L2")
+    raw_diff = difficulty_calibrator.estimate_raw_difficulty(req.text, bloom_level, marks=8)
+    diff_label = "EASY" if raw_diff < 2.5 else "MEDIUM" if raw_diff < 3.8 else "HARD"
+    z_score = round(float((raw_diff - 3.0) / 0.8), 2)
+
+    # 4. Synthesize dedup details
+    has_dup = dedup_result.get("has_duplicate", False)
+    max_sim = dedup_result.get("max_similarity", 0.0)
+    matches = dedup_result.get("matches", [])
+    concept_id = matches[0]["concept_cluster_id"] if matches else "CONCEPT-NEW"
+
+    dedup_summary = {
+        "is_duplicate": has_dup,
+        "has_duplicate": has_dup,
+        "max_similarity": max_sim,
+        "concept_cluster_id": concept_id,
+        "cluster_size": len(matches) + 1,
+        "matches": matches
+    }
+
+    calibration_summary = {
+        "raw_difficulty": raw_diff,
+        "calibrated_difficulty": raw_diff,
+        "z_score": z_score,
+        "difficulty_label": diff_label
+    }
+
+    return {
+        "quality_gate": qg_result,
+        "dedup_analysis": dedup_result,
+        "dedup": dedup_summary,
+        "calibration": calibration_summary,
+        "can_ingest": qg_result["passed"] and not (has_dup and max_sim > 0.88)
+    }
+
+@router.post("/ingest")
+def ingest_question(req: IngestQuestionRequest):
+    new_q = db.add_question(req.model_dump())
+    return {
+        "status": "success",
+        "message": f"Question {new_q['id']} sealed with AES-256-GCM and stored.",
+        "question": new_q
+    }

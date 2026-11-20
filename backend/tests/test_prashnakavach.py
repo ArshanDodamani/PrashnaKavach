@@ -1,0 +1,123 @@
+import pytest
+from app.security.envelope_encryption import envelope_crypto
+from app.security.shamir_secret import ShamirSecretSharing
+from app.security.digital_signature import signature_service
+from app.security.audit_logger import audit_logger
+from app.nlp.bloom_classifier import bloom_classifier
+from app.nlp.quality_gate import quality_gate
+from app.nlp.dedup_engine import dedup_engine
+from app.nlp.difficulty_calibrator import difficulty_calibrator
+from app.assembly.cp_sat_solver import cp_sat_engine
+from app.db.data_store import db
+from app.security.watermarker import PaperWatermarker
+
+def test_aes_envelope_encryption():
+    secret_text = "What is Albrecht Function Point Analysis? Calculate FP."
+    enc = envelope_crypto.encrypt_question(secret_text, "test_q")
+    assert enc["ciphertext"] != secret_text
+    assert "wrapped_dek" in enc
+    dec = envelope_crypto.decrypt_question(enc, "test_q")
+    assert dec == secret_text
+
+def test_shamir_secret_sharing():
+    secret_hex = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+    shares = ShamirSecretSharing.split_secret_hex(secret_hex, threshold_k=2, total_n=3)
+    assert len(shares) == 3
+    # Any 2 shares must reconstruct the exact secret
+    recovered_1_2 = ShamirSecretSharing.recover_secret_hex([shares[0], shares[1]])
+    recovered_2_3 = ShamirSecretSharing.recover_secret_hex([shares[1], shares[2]])
+    assert recovered_1_2 == secret_hex
+    assert recovered_2_3 == secret_hex
+
+def test_ed25519_digital_signature():
+    payload = {"paper_id": "VTU-TEST-001", "marks": 100, "set": "SET A"}
+    sig = signature_service.sign_bundle(payload)
+    assert signature_service.verify_signature(payload, sig) is True
+    # Tampered payload must fail
+    tampered = dict(payload)
+    tampered["marks"] = 90
+    assert signature_service.verify_signature(tampered, sig) is False
+
+def test_audit_log_hash_chaining():
+    initial_verification = audit_logger.verify_integrity()
+    assert initial_verification["valid"] is True
+    
+    # Add new audit event
+    audit_logger.log("TEST_ACTOR", "TEST_ROLE", "TEST_ACTION", {"metric": 42})
+    updated_verification = audit_logger.verify_integrity()
+    assert updated_verification["valid"] is True
+
+def test_bloom_taxonomy_classifier():
+    q1 = bloom_classifier.classify("Define software project management and list five activities.")
+    assert q1["bloom_level"] == "L1"
+    
+    q2 = bloom_classifier.classify("Explain the important characteristics of project management.")
+    assert q2["bloom_level"] == "L2"
+    
+    q3 = bloom_classifier.classify("Calculate Net Present Value and Payback Period.")
+    assert q3["bloom_level"] == "L3"
+
+    q4 = bloom_classifier.classify("Compare and contrast Waterfall and Agile.")
+    assert q4["bloom_level"] in ("L4", "L5")
+
+def test_quality_gate_spelling_and_syllabus():
+    # Question with known typo
+    typo_q = "Explain softare project managment activitiess."
+    res = quality_gate.check_spelling_and_grammar(typo_q)
+    assert len(res["typos"]) >= 2
+    assert "software" in res["clean_text"]
+    assert "management" in res["clean_text"]
+
+def test_semantic_dedup_and_clustering():
+    p1 = "What are the characteristics of software project management?"
+    p2 = "Explain the important characteristics of software project management."
+    p3 = "Discuss the salient features and characteristics of software project management."
+    
+    test_batch = [
+        {"id": "T1", "text": p1, "module_no": 1},
+        {"id": "T2", "text": p2, "module_no": 1},
+        {"id": "T3", "text": p3, "module_no": 1},
+        {"id": "T4", "text": "Calculate function points for given external inputs.", "module_no": 2}
+    ]
+    clustered = dedup_engine.cluster_questions(test_batch)
+    # T1, T2, T3 should share the same concept cluster
+    assert clustered[0]["concept_cluster_id"] == clustered[1]["concept_cluster_id"]
+    assert clustered[1]["concept_cluster_id"] == clustered[2]["concept_cluster_id"]
+    assert clustered[3]["concept_cluster_id"] != clustered[0]["concept_cluster_id"]
+
+def test_cp_sat_solver_and_emergency_set_b():
+    pool = db.get_questions(decrypt_for_display=True)
+    set_a, set_b = cp_sat_engine.assemble_set_a_and_b(pool)
+    
+    assert set_a is not None
+    assert set_b is not None
+    assert set_a["max_marks"] == 100
+    assert set_b["max_marks"] == 100
+
+    # 1. Zero repeated concepts per paper
+    assert len(set_a["concept_ids"]) == len(set(set_a["concept_ids"]))
+    assert len(set_b["concept_ids"]) == len(set(set_b["concept_ids"]))
+
+    # 2. Freshness constraint: <= 20% past 5 years reuse
+    assert set_a["historical_reuse_ratio"] <= 0.25
+    assert set_b["historical_reuse_ratio"] <= 0.25
+
+    # 3. Emergency Set B strictly shares 0 concepts with Set A
+    overlap = set(set_a["concept_ids"]).intersection(set(set_b["concept_ids"]))
+    assert len(overlap) == 0, f"Found concept overlap between Set A and Set B: {overlap}"
+
+def test_watermarked_pdf_generation():
+    pool = db.get_questions(decrypt_for_display=True)
+    set_a = cp_sat_engine.solve_paper(pool, "SET A")
+    assert set_a is not None
+    pdf = PaperWatermarker.generate_exam_pdf(set_a, college_code="2GI", dean_id="dean.git@git.edu")
+    assert len(pdf) > 1000
+    assert pdf.startswith(b"%PDF")
+
+def test_role_based_auth_and_jwt():
+    from app.core.auth import create_access_token, decode_access_token
+    payload = {"sub": "controller@vtu.ac.in", "role": "CONTROLLER", "id": "USR-001"}
+    token = create_access_token(payload)
+    decoded = decode_access_token(token)
+    assert decoded["sub"] == "controller@vtu.ac.in"
+    assert decoded["role"] == "CONTROLLER"

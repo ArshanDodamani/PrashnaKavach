@@ -23,6 +23,8 @@ from app.security.audit_logger import audit_logger
 class DataStore:
     def __init__(self):
         self.syllabus = SPM_SYLLABUS
+        self.syllabus_version: str = "2026.1"
+        self._revalidation_pending_ids: set = set()
         self._t_minus_override: Optional[int] = 38
         init_db()
         self._seed_if_empty()
@@ -167,6 +169,69 @@ class DataStore:
     def get_syllabus(self) -> List[Dict]:
         return self.syllabus
 
+    def update_syllabus_version(self, version: str, modules: Optional[List[Dict]] = None, actor: str = "EXAM_CONTROLLER") -> Dict:
+        if modules:
+            self.syllabus = modules
+        self.syllabus_version = version
+
+        all_qs = self.get_questions(decrypt_for_display=False)
+        self._revalidation_pending_ids = {q["id"] for q in all_qs}
+
+        self.log_audit(
+            actor=actor,
+            role="CONTROLLER",
+            action="SYLLABUS_VERSION_UPDATED",
+            details={
+                "syllabus_version": self.syllabus_version,
+                "questions_marked_for_revalidation": len(self._revalidation_pending_ids)
+            }
+        )
+        return {
+            "syllabus_version": self.syllabus_version,
+            "questions_marked_for_revalidation": len(self._revalidation_pending_ids),
+            "modules": self.syllabus
+        }
+
+    def revalidate_question_bank(self, actor: str = "EXAM_CONTROLLER") -> Dict:
+        from app.nlp.quality_gate import quality_gate
+        decrypted_qs = self.get_questions(decrypt_for_display=True)
+        passed_ids = []
+        flagged_ids = []
+
+        for q in decrypted_qs:
+            res = quality_gate.run_full_quality_check(
+                text=q["text"],
+                module_no=q["module_no"],
+                syllabus_modules=self.syllabus,
+                co=q.get("co")
+            )
+            if res["syllabus"]["in_syllabus"] and res["syllabus"]["is_target_consistent"]:
+                passed_ids.append(q["id"])
+                self._revalidation_pending_ids.discard(q["id"])
+            else:
+                flagged_ids.append(q["id"])
+
+        self.log_audit(
+            actor=actor,
+            role="CONTROLLER",
+            action="QUESTION_BANK_REVALIDATED",
+            details={
+                "syllabus_version": self.syllabus_version,
+                "total_checked": len(decrypted_qs),
+                "passed_count": len(passed_ids),
+                "flagged_count": len(flagged_ids)
+            }
+        )
+        return {
+            "status": "completed",
+            "syllabus_version": self.syllabus_version,
+            "total_checked": len(decrypted_qs),
+            "passed_count": len(passed_ids),
+            "flagged_count": len(flagged_ids),
+            "flagged_question_ids": flagged_ids,
+            "remaining_revalidation_count": len(self._revalidation_pending_ids)
+        }
+
     # ------------------------------------------------------------------
     # Questions
     # ------------------------------------------------------------------
@@ -204,6 +269,8 @@ class DataStore:
                     "difficulty_label": q.difficulty_label,
                     "in_past_5_years": q.in_past_5_years,
                     "past_years_appeared": q.past_years_appeared or [],
+                    "needs_revalidation": q.id in self._revalidation_pending_ids,
+                    "syllabus_version": self.syllabus_version,
                     "encrypted_payload": enc_payload
                 })
             return results
@@ -347,22 +414,67 @@ class DataStore:
         """For demo: set active T-minus simulation value."""
         self._t_minus_override = minutes
 
-    def trigger_leak(self, reporter: str, details: str) -> Dict:
+    def initiate_leak_alert(self, reporter: str, details: str, source: str = "CONTROLLER_CONSOLE") -> Dict:
+        """
+        Stage 1 of Two-Person Leak Response:
+        Records a pending leak incident without revoking Set A until a second
+        independent authority co-approves.
+        """
         db = SessionLocal()
         try:
             es = db.query(ExamStateModel).first()
             if es:
-                es.leak_alert_active = True
-                es.is_set_a_revoked = True
-                es.active_released_set = "SET B"
+                if es.leak_alert_active:
+                    return self.get_exam_state()
                 es.leak_report_json = json.dumps({
                     "reported_by": reporter,
+                    "first_approver": reporter,
+                    "second_approver": None,
+                    "source": source,
                     "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "details": details,
-                    "status": "SET_A_REVOKED_SET_B_ACTIVATED"
+                    "status": "PENDING_SECOND_APPROVAL"
                 })
+            self._persist_audit(
+                db, reporter, "CONTROLLER", "LEAK_ALERT_INITIATED_PENDING_APPROVAL",
+                {"reported_by": reporter, "source": source, "details": details}
+            )
+            db.commit()
+            return self.get_exam_state()
+        finally:
+            db.close()
 
-            # Revoke Set A papers
+    def approve_leak_switch(self, approver: str, notes: str = "") -> Dict:
+        """
+        Stage 2 of Two-Person Leak Response:
+        Requires a distinct second approver to revoke Set A and activate Emergency Set B.
+        """
+        db = SessionLocal()
+        try:
+            es = db.query(ExamStateModel).first()
+            if not es:
+                raise ValueError("Exam state not initialized")
+
+            report = json.loads(es.leak_report_json) if es.leak_report_json and es.leak_report_json != "null" else None
+            if not report or report.get("status") != "PENDING_SECOND_APPROVAL":
+                raise ValueError("No pending leak alert awaiting second-person approval.")
+
+            first_approver = report.get("first_approver") or report.get("reported_by")
+            if approver.strip().lower() == str(first_approver).strip().lower():
+                raise PermissionError(
+                    f"Two-person rule violation: '{approver}' initiated the alert and cannot co-approve it."
+                )
+
+            es.leak_alert_active = True
+            es.is_set_a_revoked = True
+            es.active_released_set = "SET B"
+            report["second_approver"] = approver
+            report["approved_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ")
+            report["approval_notes"] = notes
+            report["status"] = "SET_A_REVOKED_SET_B_ACTIVATED"
+            es.leak_report_json = json.dumps(report)
+
+            # Revoke Set A papers & activate Set B
             for pm in db.query(PaperModel).all():
                 data = json.loads(pm.payload_json)
                 if data.get("set_type") == "SET A":
@@ -372,12 +484,40 @@ class DataStore:
                 pm.payload_json = json.dumps(data)
                 pm.status = data["status"]
 
-            self._persist_audit(db, reporter, "CONTROLLER",
-                                "EMERGENCY_SET_B_ACTIVATED", {"reason": details})
+            self._persist_audit(
+                db, approver, "CONTROLLER", "EMERGENCY_SET_B_ACTIVATED",
+                {
+                    "first_approver": first_approver,
+                    "second_approver": approver,
+                    "reason": report.get("details", ""),
+                    "notes": notes
+                }
+            )
             db.commit()
             return self.get_exam_state()
         finally:
             db.close()
+
+    def record_leak_webhook(self, payload: Dict) -> Dict:
+        """
+        Records external leak-detection webhook payload for forensic tracing in the audit log.
+        """
+        db = SessionLocal()
+        try:
+            self._persist_audit(
+                db,
+                payload.get("source", "EXTERNAL_WEBHOOK"),
+                "WEBHOOK",
+                "LEAK_WEBHOOK_RECEIVED",
+                payload
+            )
+            db.commit()
+            return self.get_exam_state()
+        finally:
+            db.close()
+
+    def trigger_leak(self, reporter: str, details: str) -> Dict:
+        return self.initiate_leak_alert(reporter=reporter, details=details)
 
     # ------------------------------------------------------------------
     # Audit persistence helper
@@ -388,9 +528,17 @@ class DataStore:
         db.add(AuditModel(
             block_index=entry["index"], timestamp=entry["timestamp"],
             actor=entry["actor"], role=entry["role"], action=entry["action"],
-            details_json=json.dumps(entry["details"]),
+            details_json=json.dumps(entry["details"], sort_keys=True, separators=(",", ":")),
             prev_hash=entry["prev_hash"], block_hash=entry["hash"]
         ))
+
+    def log_audit(self, actor: str, role: str, action: str, details: Dict):
+        db = SessionLocal()
+        try:
+            self._persist_audit(db, actor, role, action, details)
+            db.commit()
+        finally:
+            db.close()
 
     # Compatibility aliases
     @property

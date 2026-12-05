@@ -13,6 +13,10 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
   const [selectedSet, setSelectedSet] = useState<'SET A' | 'SET B'>('SET A')
   const [metrics, setMetrics] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
+  const [checkerInput, setCheckerInput] = useState('')
+  const [checkerResult, setCheckerResult] = useState<any>(null)
+  const [checkerLoading, setCheckerLoading] = useState(false)
+  const [checkerError, setCheckerError] = useState<string | null>(null)
 
   const setA = [...papers].reverse().find(p => p.set_type === 'SET A') || null
   const setB = [...papers].reverse().find(p => p.set_type === 'SET B') || null
@@ -29,6 +33,33 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
       setError(err.message || 'Generation failed')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleLoadCurrentToChecker = () => {
+    if (!currentPaper) return
+    const allQs = currentPaper.sections.flatMap(s => s.questions)
+    setCheckerInput(JSON.stringify(allQs.map(q => ({
+      module_no: q.module_no,
+      bloom: q.bloom,
+      concept_cluster_id: q.concept_cluster_id,
+      text: q.text
+    })), null, 2))
+    setCheckerError(null)
+  }
+
+  const handleRunChecker = async () => {
+    setCheckerLoading(true)
+    setCheckerError(null)
+    try {
+      const parsed = JSON.parse(checkerInput)
+      if (!Array.isArray(parsed)) throw new Error('Input must be a JSON array of question objects.')
+      const res = await api.runCheckerMode(parsed)
+      setCheckerResult(res)
+    } catch (err: any) {
+      setCheckerError(err.message || 'Invalid JSON or audit failed')
+    } finally {
+      setCheckerLoading(false)
     }
   }
 
@@ -102,7 +133,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
               </span>
             </div>
             <span className="text-[11px] text-[#64748B]">
-              {currentPaper ? `${currentPaper.historical_reuse_count}/20 reused (${20 - currentPaper.historical_reuse_count} fresh)` : 'Enforcing fresh questions'}
+              {currentPaper ? `${currentPaper.historical_reuse_count}/${currentPaper.question_ids?.length || 22} reused (${(currentPaper.question_ids?.length || 22) - currentPaper.historical_reuse_count} fresh)` : 'Enforcing fresh questions'}
             </span>
           </div>
 
@@ -235,7 +266,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
                 <span>Max. Marks: 100</span>
               </div>
               <div className="text-[11px] text-[#64748B] italic pt-2 text-left">
-                <strong>General Instructions:</strong> (1) Answer all questions in Part A. (2) Answer any FIVE full questions in Part B, choosing ONE full question from each module.
+                <strong>General Instructions:</strong> (1) Answer all 10 questions in Part A (20M). (2) Answer any FIVE full questions in Part B, choosing ONE full question from each module (60M). (3) Answer any ONE full scenario question in Part C (20M).
               </div>
             </div>
 
@@ -325,6 +356,93 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
           </div>
         </div>
       )}
+
+      {/* Institution Checker Mode Panel */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#192B45]">
+              Institution Checker Mode (Draft Paper Audit)
+            </h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Paste a JSON array of draft questions to verify Module 1–5 coverage, Bloom distribution, and duplicate concepts.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {currentPaper && (
+              <button
+                onClick={handleLoadCurrentToChecker}
+                className="px-3 py-1.5 rounded-lg bg-[#F4F6FA] hover:bg-[#E2E8F0] text-xs font-medium text-[#192B45] transition"
+              >
+                Load {selectedSet} Questions
+              </button>
+            )}
+            <button
+              onClick={handleRunChecker}
+              disabled={checkerLoading || !checkerInput.trim()}
+              className="px-4 py-1.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-xs font-medium transition disabled:opacity-50"
+            >
+              {checkerLoading ? 'Auditing...' : 'Run VTU Paper Audit'}
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          rows={4}
+          value={checkerInput}
+          onChange={(e) => setCheckerInput(e.target.value)}
+          placeholder='[{"module_no": 1, "bloom": "L2", "concept_cluster_id": "C1"}, ...]'
+          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg p-3 text-xs font-mono text-[#192B45] outline-none"
+        />
+
+        {checkerError && (
+          <div className="p-3 bg-[#FDF2F2] border border-[#F5C2C2] rounded-lg text-xs text-[#C44747]">
+            {checkerError}
+          </div>
+        )}
+
+        {checkerResult && (
+          <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#192B45]">
+                Audit Result ({checkerResult.total_questions} Questions)
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                checkerResult.passed_vtu_audit
+                  ? 'bg-[#E6F5F3] text-[#168477] border border-[#A7DCD6]'
+                  : 'bg-[#FDF2F2] text-[#C44747] border border-[#F5C2C2]'
+              }`}>
+                {checkerResult.passed_vtu_audit ? 'PASSED VTU AUDIT' : 'AUDIT FAILED'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-[11px]">
+              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
+                <span className="text-[#64748B] block mb-1">Modules Covered (M1–M5)</span>
+                <span className="font-semibold text-[#192B45]">
+                  {checkerResult.all_modules_covered ? 'All 5 Modules Covered' : 'Missing Modules'}
+                </span>
+                <div className="text-[10px] text-[#64748B] mt-1">
+                  {JSON.stringify(checkerResult.module_distribution)}
+                </div>
+              </div>
+              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
+                <span className="text-[#64748B] block mb-1">Bloom Distribution</span>
+                <div className="font-semibold text-[#465CC8]">
+                  {JSON.stringify(checkerResult.bloom_distribution)}
+                </div>
+              </div>
+              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
+                <span className="text-[#64748B] block mb-1">Repeated Concepts</span>
+                <span className={`font-semibold ${checkerResult.has_repeated_concepts ? 'text-[#C44747]' : 'text-[#168477]'}`}>
+                  {checkerResult.has_repeated_concepts
+                    ? checkerResult.repeated_concepts.join(', ')
+                    : '0 Repeated Concepts'}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

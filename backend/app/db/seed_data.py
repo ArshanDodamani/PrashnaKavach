@@ -50,6 +50,7 @@ SPM_SYLLABUS = [
         "description": "Nature of risk, risk identification, assessment, risk planning, risk reduction leverage, resource allocation, resource smoothing and leveling.",
         "keywords": [
             "risk management", "risk identification", "risk assessment", "risk planning",
+            "risk mitigation", "disaster recovery", "contingency", "risk",
             "risk reduction leverage", "rrl", "resource allocation", "resource smoothing",
             "resource leveling", "clashing", "critical chain", "hazard analysis"
         ]

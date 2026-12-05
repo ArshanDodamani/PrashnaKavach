@@ -17,6 +17,21 @@ class UnlockRequest(BaseModel):
 class LeakAlertRequest(BaseModel):
     reporter: str
     details: str
+    source: str = "CONTROLLER_CONSOLE"
+
+class LeakApproveRequest(BaseModel):
+    approver: str
+    notes: str = ""
+
+class LeakWebhookRequest(BaseModel):
+    source: str
+    incident_id: Optional[str] = None
+    paper_id: Optional[str] = None
+    center_code: Optional[str] = None
+    watermark_trace: Optional[str] = None
+    severity: str = "HIGH"
+    details: str
+    auto_stage_alert: bool = True
 
 class TMinusAdjustment(BaseModel):
     minutes_remaining: int
@@ -77,7 +92,7 @@ def unlock_paper(req: UnlockRequest):
         raise HTTPException(status_code=404, detail=f"No generated paper found for {active_set}")
 
     # Log unlock event in hash-chained audit log
-    audit_logger.log(
+    db.log_audit(
         actor=req.dean_id,
         role="DEAN",
         action="PAPER_UNLOCKED_AT_T40",
@@ -109,7 +124,7 @@ def download_watermarked_pdf(paper_id: str, college_code: str = "2GI", dean_id: 
         dean_id=dean_id
     )
 
-    audit_logger.log(
+    db.log_audit(
         actor=dean_id,
         role="DEAN",
         action="WATERMARKED_PDF_RENDERED",
@@ -129,12 +144,58 @@ def download_watermarked_pdf(paper_id: str, college_code: str = "2GI", dean_id: 
 @router.post("/leak-alert")
 def trigger_leak_emergency_switch(req: LeakAlertRequest):
     """
-    Emergency Set B switch:
-    If a leak is reported, immediately revoke Set A and activate non-repeating Set B.
+    Stage 1 of Two-Person Emergency Set B Switch:
+    Initiates a pending leak alert. Set A remains active until a second
+    independent authority co-approves via POST /api/release/leak-approve.
     """
-    new_state = db.trigger_leak_emergency_switch(reporter=req.reporter, details=req.details)
+    new_state = db.initiate_leak_alert(reporter=req.reporter, details=req.details, source=req.source)
+    return {
+        "status": "PENDING_SECOND_APPROVAL",
+        "message": "Leak alert recorded. Awaiting second-person co-approval before revoking Set A and activating Set B.",
+        "exam_state": new_state
+    }
+
+@router.post("/leak-approve")
+def approve_leak_emergency_switch(req: LeakApproveRequest):
+    """
+    Stage 2 of Two-Person Emergency Set B Switch:
+    Co-approves a pending leak alert (must be a different authority than the initiator),
+    revokes Set A, and activates disjoint Emergency Set B.
+    """
+    try:
+        new_state = db.approve_leak_switch(approver=req.approver, notes=req.notes)
+    except PermissionError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     return {
         "status": "EMERGENCY_ACTIVATED",
-        "message": "Set A has been revoked and marked compromised. Emergency Set B is now active.",
+        "message": "Two-person approval complete. Set A has been revoked and Emergency Set B is now active.",
         "exam_state": new_state
+    }
+
+@router.post("/leak-webhook")
+def receive_leak_webhook(req: LeakWebhookRequest):
+    """
+    External leak-detection webhook receiver.
+    Records incident and forensic watermark trace metadata in the hash-chained audit log,
+    and optionally stages a pending leak alert for two-person approval.
+    """
+    payload = req.model_dump()
+    db.record_leak_webhook(payload)
+    if req.auto_stage_alert:
+        state = db.initiate_leak_alert(
+            reporter=f"WEBHOOK:{req.source}",
+            details=req.details,
+            source=req.source
+        )
+    else:
+        state = db.get_exam_state()
+
+    return {
+        "status": "WEBHOOK_RECORDED",
+        "message": "External leak-detection payload logged for forensic tracing.",
+        "incident_id": req.incident_id,
+        "exam_state": state
     }

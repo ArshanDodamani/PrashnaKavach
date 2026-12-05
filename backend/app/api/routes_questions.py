@@ -11,6 +11,10 @@ router = APIRouter(prefix="/questions", tags=["Questions & Quality Gate"])
 class ValidationRequest(BaseModel):
     text: str
     module_no: int
+    marks: int = 8
+    setter_id: str = "SETTER_SHARMA"
+    co: Optional[str] = None
+    po_tags: Optional[List[str]] = None
 
 class IngestQuestionRequest(BaseModel):
     text: str
@@ -19,6 +23,7 @@ class IngestQuestionRequest(BaseModel):
     co: str
     bloom: str
     setter_id: str
+    po_tags: List[str] = []
 
 @router.get("")
 def get_questions(decrypt: bool = Query(True, description="Toggle between decrypted plaintext and raw encrypted ciphertext")):
@@ -40,11 +45,13 @@ def validate_question(req: ValidationRequest):
     """
     raw_bank = db.get_questions(decrypt_for_display=True)
     
-    # 1. Quality gate & Bloom
+    # 1. Quality gate & Bloom / CO / PO
     qg_result = quality_gate.run_full_quality_check(
         text=req.text,
         module_no=req.module_no,
-        syllabus_modules=db.get_syllabus()
+        syllabus_modules=db.get_syllabus(),
+        co=req.co,
+        po_tags=req.po_tags
     )
 
     # 2. Semantic Duplicate Check
@@ -54,11 +61,15 @@ def validate_question(req: ValidationRequest):
         existing_bank=raw_bank
     )
 
-    # 3. Difficulty estimation & calibration
+    # 3. Difficulty estimation & per-setter calibration
     bloom_level = qg_result.get("bloom", {}).get("bloom_level", "L2")
-    raw_diff = difficulty_calibrator.estimate_raw_difficulty(req.text, bloom_level, marks=8)
-    diff_label = "EASY" if raw_diff < 2.5 else "MEDIUM" if raw_diff < 3.8 else "HARD"
-    z_score = round(float((raw_diff - 3.0) / 0.8), 2)
+    calibration_summary = difficulty_calibrator.calibrate_single_question(
+        text=req.text,
+        bloom_level=bloom_level,
+        marks=req.marks,
+        setter_id=req.setter_id,
+        existing_bank=raw_bank
+    )
 
     # 4. Synthesize dedup details
     has_dup = dedup_result.get("has_duplicate", False)
@@ -75,19 +86,12 @@ def validate_question(req: ValidationRequest):
         "matches": matches
     }
 
-    calibration_summary = {
-        "raw_difficulty": raw_diff,
-        "calibrated_difficulty": raw_diff,
-        "z_score": z_score,
-        "difficulty_label": diff_label
-    }
-
     return {
         "quality_gate": qg_result,
         "dedup_analysis": dedup_result,
         "dedup": dedup_summary,
         "calibration": calibration_summary,
-        "can_ingest": qg_result["passed"] and not (has_dup and max_sim > 0.88)
+        "can_ingest": bool(qg_result["passed"] and max_sim <= 0.88)
     }
 
 @router.post("/ingest")

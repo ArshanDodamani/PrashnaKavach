@@ -14,16 +14,34 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [filterModule, setFilterModule] = useState(0)
+  const [syllabusVersion, setSyllabusVersion] = useState('2026.1')
+  const [revalPending, setRevalPending] = useState(0)
+  const [revalStatus, setRevalStatus] = useState<string | null>(null)
 
   const fetchBank = async (d: boolean) => {
     setLoading(true)
     try {
-      const res = await api.getQuestions(d)
+      const [res, syl] = await Promise.all([api.getQuestions(d), api.getSyllabus()])
       setQuestions(res.questions)
+      setSyllabusVersion(syl.syllabus_version || '2026.1')
+      setRevalPending(syl.needs_revalidation_count || 0)
     } catch {}
     finally {
       setLoading(false)
     }
+  }
+
+  const handleBumpSyllabus = async () => {
+    const nextVer = `2026.${parseInt(syllabusVersion.split('.')[1] || '1', 10) + 1}`
+    await api.updateSyllabusVersion(nextVer)
+    setRevalStatus(`Syllabus updated to v${nextVer}. All questions marked for re-validation.`)
+    fetchBank(decrypt)
+  }
+
+  const handleRevalidate = async () => {
+    const res = await api.revalidateBank()
+    setRevalStatus(`Re-validated ${res.total_checked} questions: ${res.passed_count} passed, ${res.flagged_count} flagged.`)
+    fetchBank(decrypt)
   }
 
   useEffect(() => {
@@ -96,16 +114,32 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Security Zero-Plaintext Banner */}
+        {/* Security Zero-Plaintext & Syllabus Version Banner */}
         <div className="px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between text-xs font-mono text-[#64748B] gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#168477]"></span>
-            <span>Zero Plaintext in SQLite Database: <strong className="text-[#192B45]">Disk stores solely AES-256-GCM ciphertexts</strong></span>
+            <span>Syllabus v{syllabusVersion} · Pending Re-validation: <strong className="text-[#192B45]">{revalPending}</strong></span>
           </div>
-          <span className="font-semibold text-[#465CC8]">
-            {!decrypt ? '● Raw SQLite Ciphertext Inspection' : '○ Authorized In-Memory Decryption'}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleBumpSyllabus}
+              className="px-2.5 py-1 rounded bg-white border border-[#E2E8F0] hover:border-[#465CC8] text-[#192B45] text-[11px] font-sans font-medium transition"
+            >
+              Bump Syllabus Version
+            </button>
+            <button
+              onClick={handleRevalidate}
+              className="px-2.5 py-1 rounded bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-[11px] font-sans font-medium transition"
+            >
+              Re-validate Bank
+            </button>
+          </div>
         </div>
+        {revalStatus && (
+          <div className="px-6 py-2 bg-[#E6F5F3] border-b border-[#A7DCD6] text-xs text-[#168477] font-medium">
+            {revalStatus}
+          </div>
+        )}
 
         {/* Search & Filter Toolbar */}
         <div className="px-6 py-3 bg-white border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4 text-xs">
@@ -156,6 +190,11 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
                   <span className="text-[#465CC8] font-semibold">{q.bloom}</span>
                   <span>·</span>
                   <span className="text-[#64748B]">{q.difficulty_label} ({q.calibrated_difficulty})</span>
+                  {q.needs_revalidation && (
+                    <span className="text-[#D99532] bg-[#FDF6EC] border border-[#F5D6A5] px-1.5 py-0.5 rounded font-semibold">
+                      Needs Re-validation
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 font-mono text-[11px] text-[#64748B]">
                   <span>{q.concept_cluster_id}</span>

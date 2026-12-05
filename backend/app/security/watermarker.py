@@ -93,23 +93,27 @@ class PaperWatermarker:
                 bloom = q.get("bloom", "")
 
                 c.setFont("Helvetica-Bold", 9)
+                c.setFillColor(colors.HexColor("#0f172a"))
                 c.drawString(45, y, f"{q_num}.")
-                
+
+                # Compute safe text x-offset so long labels like "Q11 (b)." never overlap text
+                label_width = c.stringWidth(f"{q_num}.", "Helvetica-Bold", 9)
+                text_x = max(92, 45 + label_width + 8)
+
                 # Wrap question text
                 c.setFont("Helvetica", 9)
                 c.setFillColor(colors.black)
-                # Simple text wrapping
                 words = q_text.split(" ")
                 line = ""
                 for w in words:
-                    if len(line + " " + w) > 75:
-                        c.drawString(70, y, line)
+                    if len(line + " " + w) > 66:
+                        c.drawString(text_x, y, line)
                         y -= 13
                         line = w
                     else:
                         line = line + " " + w if line else w
                 if line:
-                    c.drawString(70, y, line)
+                    c.drawString(text_x, y, line)
 
                 # Marks, CO, Bloom right aligned
                 c.setFont("Helvetica-Bold", 8)

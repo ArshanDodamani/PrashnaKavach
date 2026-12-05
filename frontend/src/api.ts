@@ -59,16 +59,47 @@ export const api = {
     return res.json()
   },
 
+  async updateSyllabusVersion(version: string) {
+    const res = await fetch(`${BASE_URL}/syllabus/version`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ version })
+    })
+    return res.json()
+  },
+
+  async revalidateBank() {
+    const res = await fetch(`${BASE_URL}/syllabus/revalidate`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({})
+    })
+    return res.json()
+  },
+
+  async runCheckerMode(questions: any[]) {
+    const res = await fetch(`${BASE_URL}/assembly/checker-mode`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ questions })
+    })
+    return res.json()
+  },
+
   async getQuestions(decrypt: boolean = true): Promise<{ total: number; questions: Question[] }> {
     const res = await fetch(`${BASE_URL}/questions?decrypt=${decrypt}`, { headers: getAuthHeaders() })
     return res.json()
   },
 
-  async validateQuestion(text: string, module_no: number) {
+  async validateQuestion(
+    text: string,
+    module_no: number,
+    options?: { marks?: number; setter_id?: string; co?: string; po_tags?: string[] }
+  ) {
     const res = await fetch(`${BASE_URL}/questions/validate`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ text, module_no })
+      body: JSON.stringify({ text, module_no, ...options })
     })
     return res.json()
   },
@@ -80,6 +111,7 @@ export const api = {
     co: string
     bloom: string
     setter_id: string
+    po_tags?: string[]
   }) {
     const res = await fetch(`${BASE_URL}/questions/ingest`, {
       method: 'POST',
@@ -144,12 +176,25 @@ export const api = {
     return res.json()
   },
 
-  async triggerLeakAlert(reporter: string, details: string) {
+  async triggerLeakAlert(reporter: string, details: string, source: string = 'CONTROLLER_CONSOLE') {
     const res = await fetch(`${BASE_URL}/release/leak-alert`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ reporter, details })
+      body: JSON.stringify({ reporter, details, source })
     })
+    return res.json()
+  },
+
+  async approveLeakSwitch(approver: string, notes: string = '') {
+    const res = await fetch(`${BASE_URL}/release/leak-approve`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ approver, notes })
+    })
+    if (!res.ok) {
+      const err = await res.json()
+      throw new Error(err.detail || 'Co-approval failed')
+    }
     return res.json()
   },
 

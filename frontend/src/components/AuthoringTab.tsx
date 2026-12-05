@@ -11,11 +11,19 @@ interface AuthoringTabProps {
 export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuestionAdded }) => {
   const [moduleNo, setModuleNo] = useState<number>(1)
   const [marks, setMarks] = useState<number>(8)
+  const [selectedCO, setSelectedCO] = useState<string>('CO1')
+  const [selectedPOs, setSelectedPOs] = useState<string[]>(['PO1', 'PO2', 'PO11'])
   const [questionText, setQuestionText] = useState<string>('')
   const [validation, setValidation] = useState<any>(null)
   const [validating, setValidating] = useState<boolean>(false)
   const [ingesting, setIngesting] = useState<boolean>(false)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+
+  const togglePO = (po: string) => {
+    setSelectedPOs(prev =>
+      prev.includes(po) ? prev.filter(p => p !== po) : [...prev, po]
+    )
+  }
 
   const testSamples = [
     { title: "Paraphrased duplicate", text: "Explain the salient features and characteristics of software project management.", module: 1, marks: 8 },
@@ -29,7 +37,12 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
     setValidation(null)
     setSuccessMsg(null)
     try {
-      const res = await api.validateQuestion(questionText, moduleNo)
+      const res = await api.validateQuestion(questionText, moduleNo, {
+        marks,
+        setter_id: currentUser?.email || 'SETTER_SHARMA',
+        co: selectedCO,
+        po_tags: selectedPOs
+      })
       setValidation(res)
     } catch (err) {
       console.error(err)
@@ -46,9 +59,10 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
         text: questionText,
         module_no: moduleNo,
         marks,
-        co: validation.quality_gate.suggested_co || `CO${moduleNo}`,
+        co: selectedCO || validation.quality_gate.suggested_co || `CO${moduleNo}`,
         bloom: validation.quality_gate.bloom.bloom_level || 'L2',
-        setter_id: currentUser?.email || 'SETTER_SHARMA'
+        setter_id: currentUser?.email || 'SETTER_SHARMA',
+        po_tags: selectedPOs
       })
       setSuccessMsg('Question successfully sealed with AES-256-GCM envelope encryption and ingested into database.')
       setQuestionText('')
@@ -91,7 +105,11 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
               </label>
               <select
                 value={moduleNo}
-                onChange={(e) => setModuleNo(Number(e.target.value))}
+                onChange={(e) => {
+                  const m = Number(e.target.value)
+                  setModuleNo(m)
+                  setSelectedCO(`CO${m}`)
+                }}
                 className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
               >
                 <option value={1}>Module 1: Introduction & Project Evaluation (CO1)</option>
@@ -112,9 +130,52 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                 className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
               >
                 <option value={2}>02 Marks (Part A Compulsory)</option>
-                <option value={8}>08 Marks (Part B Module Question)</option>
-                <option value={16}>16 Marks (Part B Full Module Question)</option>
+                <option value={8}>08 Marks (Part B / C)</option>
+                <option value={12}>12 Marks (Part B Module OR-Pair)</option>
+                <option value={20}>20 Marks (Part C Scenario OR-Pair)</option>
               </select>
+            </div>
+          </div>
+
+          {/* CO & PO Outcome Mapping */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="text-xs font-semibold text-[#192B45] block mb-1.5">
+                Course Outcome (CO)
+              </label>
+              <select
+                value={selectedCO}
+                onChange={(e) => setSelectedCO(e.target.value)}
+                className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
+              >
+                {['CO1', 'CO2', 'CO3', 'CO4', 'CO5'].map(co => (
+                  <option key={co} value={co}>{co}</option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-xs font-semibold text-[#192B45] block mb-1.5">
+                Program Outcome (PO) Tags
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO9', 'PO11', 'PO12'].map(po => {
+                  const active = selectedPOs.includes(po)
+                  return (
+                    <button
+                      type="button"
+                      key={po}
+                      onClick={() => togglePO(po)}
+                      className={`px-2 py-1 rounded text-[11px] font-mono font-semibold border transition ${
+                        active
+                          ? 'bg-[#EEF2FF] border-[#465CC8] text-[#465CC8]'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B] hover:text-[#192B45]'
+                      }`}
+                    >
+                      {po}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
 
@@ -144,6 +205,7 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                   onClick={() => {
                     setQuestionText(s.text)
                     setModuleNo(s.module)
+                    setSelectedCO(`CO${s.module}`)
                     setMarks(s.marks)
                   }}
                   className="text-[11px] bg-[#F8FAFC] hover:bg-[#EEF2FF] border border-[#E2E8F0] hover:border-[#C7D2FE] text-[#192B45] px-2.5 py-1 rounded-md transition"
@@ -241,9 +303,40 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                         <span className="text-[#168477] font-semibold">{t.suggestion}</span>
                       </div>
                     ))}
+                    {validation.quality_gate.spelling.clean_text && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const fixedText = validation.quality_gate.spelling.clean_text
+                          setQuestionText(fixedText)
+                          setValidating(true)
+                          try {
+                            const res = await api.validateQuestion(fixedText, moduleNo, {
+                              marks,
+                              setter_id: currentUser?.email || 'SETTER_SHARMA',
+                              co: selectedCO,
+                              po_tags: selectedPOs
+                            })
+                            setValidation(res)
+                          } finally {
+                            setValidating(false)
+                          }
+                        }}
+                        className="mt-1 px-2.5 py-1 rounded bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-[11px] font-medium transition"
+                      >
+                        Apply Auto-Fix & Re-Validate
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <p className="text-[11px] text-[#64748B]">No spelling or grammatical defects detected.</p>
+                )}
+                {validation.quality_gate.spelling.warnings?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    {validation.quality_gate.spelling.warnings.map((w: string, i: number) => (
+                      <p key={i} className="text-[11px] text-[#D99532] font-medium">• {w}</p>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -251,13 +344,43 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
               <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#192B45]">Syllabus Boundary</span>
-                  <span className="text-[11px] font-semibold text-[#465CC8]">
-                    CO{validation.quality_gate.suggested_co ? validation.quality_gate.suggested_co.replace('CO', '') : moduleNo}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {validation.quality_gate.syllabus?.in_syllabus && validation.quality_gate.syllabus?.is_target_consistent ? (
+                      <span className="text-[11px] text-[#168477] font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> In Syllabus
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[#C44747] font-semibold flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" /> Syllabus Drift
+                      </span>
+                    )}
+                    <span className="text-[11px] font-semibold text-[#465CC8]">
+                      CO{validation.quality_gate.suggested_co ? validation.quality_gate.suggested_co.replace('CO', '') : moduleNo}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-[#64748B]">
-                  Matched Module: <strong className="text-[#192B45]">Module {moduleNo}</strong>
+                  Matched Module: <strong className="text-[#192B45]">Module {validation.quality_gate.syllabus?.matched_module || moduleNo}</strong>
                 </p>
+                {validation.quality_gate.syllabus?.reason && (
+                  <p className="text-[11px] text-[#C44747] font-medium">
+                    {validation.quality_gate.syllabus.reason}
+                  </p>
+                )}
+                {!validation.quality_gate.syllabus?.is_target_consistent && validation.quality_gate.syllabus?.in_syllabus && (
+                  <p className="text-[11px] text-[#D99532] font-medium">
+                    Selected Module {moduleNo} does not match detected Module {validation.quality_gate.syllabus.matched_module}.
+                  </p>
+                )}
+                {validation.quality_gate.suggested_pos && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {validation.quality_gate.suggested_pos.map((po: string) => (
+                      <span key={po} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#465CC8] border border-[#C7D2FE]">
+                        {po}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {validation.quality_gate.matched_topic && (
                   <div className="text-[11px] bg-white p-2 rounded border border-[#E2E8F0] text-[#192B45] font-mono">
                     Topic: {validation.quality_gate.matched_topic}
@@ -319,12 +442,16 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px] font-mono pt-1">
                   <div className="bg-white p-2 rounded border border-[#E2E8F0]">
-                    <span className="text-[#64748B] block text-[10px]">Calibrated Score</span>
-                    <span className="font-bold text-[#192B45]">{validation.calibration?.calibrated_difficulty ?? 3.0}</span>
+                    <span className="text-[#64748B] block text-[10px]">Raw Difficulty ({validation.calibration?.raw_difficulty_label || 'MEDIUM'})</span>
+                    <span className="font-bold text-[#192B45]">
+                      {validation.calibration?.raw_difficulty ?? 3.0} (z={validation.calibration?.raw_z_score ?? 0.0})
+                    </span>
                   </div>
                   <div className="bg-white p-2 rounded border border-[#E2E8F0]">
-                    <span className="text-[#64748B] block text-[10px]">Setter Bias Z-Score</span>
-                    <span className="font-bold text-[#465CC8]">{validation.calibration?.z_score ?? 0.0}</span>
+                    <span className="text-[#64748B] block text-[10px]">Per-Setter Normalized</span>
+                    <span className="font-bold text-[#465CC8]">
+                      {validation.calibration?.calibrated_difficulty ?? 3.0} (z={validation.calibration?.setter_z_score ?? validation.calibration?.z_score ?? 0.0})
+                    </span>
                   </div>
                 </div>
               </div>

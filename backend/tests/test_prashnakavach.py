@@ -121,3 +121,107 @@ def test_role_based_auth_and_jwt():
     decoded = decode_access_token(token)
     assert decoded["sub"] == "controller@vtu.ac.in"
     assert decoded["role"] == "CONTROLLER"
+
+def test_vtu_3_part_paper_schema_and_disjointness():
+    pool = db.get_questions(decrypt_for_display=True)
+    set_a, set_b = cp_sat_engine.assemble_set_a_and_b(pool)
+    assert set_a is not None and set_b is not None
+    for paper in (set_a, set_b):
+        assert len(paper["sections"]) == 3
+        part_a, part_b, part_c = paper["sections"]
+        assert part_a["section_code"] == "PART_A" and part_a["total_marks"] == 20 and len(part_a["questions"]) == 10
+        assert part_b["section_code"] == "PART_B" and part_b["total_marks"] == 60 and len(part_b["questions"]) == 10
+        assert part_c["section_code"] == "PART_C" and part_c["total_marks"] == 20 and len(part_c["questions"]) == 2
+        assert sum(s["total_marks"] for s in paper["sections"]) == 100
+
+def test_per_setter_difficulty_and_co_po_tags():
+    sample_bank = [
+        {"id": "Q1", "text": "Define project.", "bloom": "L1", "marks": 2, "setter_id": "S_RARE"},
+        {"id": "Q2", "text": "Analyze risk reduction leverage in detail.", "bloom": "L4", "marks": 8, "setter_id": "S_MAIN"},
+        {"id": "Q3", "text": "Calculate NPV and IRR for two competing software projects.", "bloom": "L3", "marks": 8, "setter_id": "S_MAIN"},
+        {"id": "Q4", "text": "Evaluate earned value analysis metrics.", "bloom": "L5", "marks": 12, "setter_id": "S_MAIN"},
+    ]
+    calibrated = difficulty_calibrator.calibrate_bank(sample_bank)
+    for item in calibrated:
+        assert "raw_z_score" in item
+        assert "setter_z_score" in item
+        assert 1.0 <= item["calibrated_difficulty"] <= 5.0
+
+    qg = quality_gate.run_full_quality_check(
+        "Explain critical path method and work breakdown structure.",
+        module_no=3,
+        syllabus_modules=db.get_syllabus(),
+        co="CO3",
+        po_tags=["PO2", "PO3"]
+    )
+    assert qg["suggested_co"] == "CO3"
+    assert qg["suggested_pos"] == ["PO2", "PO3"]
+
+def test_two_person_leak_approval_and_webhook():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.db.models import SessionLocal, ExamStateModel
+
+    def _reset_exam_state():
+        s = SessionLocal()
+        try:
+            es = s.query(ExamStateModel).first()
+            if es:
+                es.active_released_set = "SET A"
+                es.is_set_a_revoked = False
+                es.leak_alert_active = False
+                es.leak_report_json = "null"
+                s.commit()
+        finally:
+            s.close()
+
+    _reset_exam_state()
+    client = TestClient(app)
+
+    try:
+        # Record external webhook
+        wh_res = client.post("/api/release/leak-webhook", json={
+            "source": "SOCIAL_MONITOR_BOT",
+            "incident_id": "INC-9001",
+            "center_code": "2GI",
+            "details": "Watermarked image detected online",
+            "auto_stage_alert": True
+        })
+        assert wh_res.status_code == 200
+        assert wh_res.json()["exam_state"]["leak_alert_active"] is False
+
+        # Same initiator cannot co-approve
+        bad_approve = client.post("/api/release/leak-approve", json={
+            "approver": "WEBHOOK:SOCIAL_MONITOR_BOT",
+            "notes": "Self-approval attempt"
+        })
+        assert bad_approve.status_code == 400
+
+        # Distinct second approver succeeds
+        ok_approve = client.post("/api/release/leak-approve", json={
+            "approver": "Registrar Evaluation (VTU)",
+            "notes": "Co-approved"
+        })
+        assert ok_approve.status_code == 200
+        state = ok_approve.json()["exam_state"]
+        assert state["leak_alert_active"] is True
+        assert state["active_released_set"] == "SET B"
+    finally:
+        _reset_exam_state()
+
+def test_syllabus_versioning_and_canonical_audit():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+
+    ver_res = client.post("/api/syllabus/version", json={"version": "2026.2"})
+    assert ver_res.status_code == 200
+    assert ver_res.json()["questions_marked_for_revalidation"] > 0
+
+    reval_res = client.post("/api/syllabus/revalidate", json={})
+    assert reval_res.status_code == 200
+    assert reval_res.json()["total_checked"] > 0
+
+    verify_res = client.get("/api/audit/verify")
+    assert verify_res.status_code == 200
+    assert verify_res.json()["valid"] is True

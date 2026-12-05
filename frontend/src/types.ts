@@ -21,6 +21,8 @@ export interface Question {
   difficulty_label: string
   in_past_5_years: boolean
   past_years_appeared: number[]
+  needs_revalidation?: boolean
+  syllabus_version?: string
   encrypted_payload?: {
     ciphertext: string
     nonce: string
@@ -86,7 +88,12 @@ export interface ExamState {
   leak_alert_active: boolean
   leak_incident_report?: {
     reported_by: string
+    first_approver?: string
+    second_approver?: string | null
+    source?: string
     timestamp: string
+    approved_at?: string
+    approval_notes?: string
     details: string
     status: string
   }

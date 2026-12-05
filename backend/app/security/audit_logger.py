@@ -29,7 +29,7 @@ class AuditLogger:
         self.chain.append(genesis_entry)
 
     def _compute_hash(self, entry: Dict, prev_hash: str) -> str:
-        payload_canonical = json.dumps(entry.get("details", {}), sort_keys=True)
+        payload_canonical = json.dumps(entry.get("details", {}), sort_keys=True, separators=(",", ":"))
         raw_str = f"{entry['index']}|{prev_hash}|{entry['timestamp']}|{entry['actor']}|{entry['action']}|{payload_canonical}"
         return hashlib.sha256(raw_str.encode("utf-8")).hexdigest()
 

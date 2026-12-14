@@ -49,10 +49,15 @@ flowchart LR
 - Node.js $\ge$ 20 and npm
 
 ### 2. Launch with One Command
+**Linux / macOS (Bash):**
 ```bash
 ./start.sh
 ```
-This builds the React frontend and starts the server at:
+**Windows (PowerShell):**
+```powershell
+.\start.ps1
+```
+This automatically installs any missing frontend (`npm install`) and backend (`.venv` + `requirements.txt`) dependencies, builds the React frontend, and starts the FastAPI server (serving both API and UI) at:
 👉 **[http://127.0.0.1:8080](http://127.0.0.1:8080)**
 
 ---
@@ -70,9 +75,11 @@ PrashnaKavach features dedicated role portals matching your Phase 1 PPT architec
 ### 3. Run Backend Automated Test Suite
 ```bash
 cd backend
-PYTHONPATH=. .venv/bin/pytest tests/
+PYTHONPATH=. .venv/bin/python -m pytest tests/ -v
 ```
-All 9 core cryptographic, optimization, and NLP tests pass!
+*(On Windows PowerShell: `$env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest tests/ -v`)*
+
+All 14 core cryptographic, optimization, NLP, two-person leak approval, and syllabus versioning tests pass!
 
 ---
 
@@ -80,19 +87,19 @@ All 9 core cryptographic, optimization, and NLP tests pass!
 
 1. **CP-SAT Dual Paper Assembly Tab:**
    - Click **"Generate Set A & Emergency Set B"**.
-   - Inspect the VTU 100-mark paper structure: Part A (10 short questions, 2/module) and Part B (5 OR-pairs per module).
-   - View the mathematical verification proving **0 concept overlap** between Set A and Set B.
+   - Inspect the VTU 100-mark 3-part paper structure: Part A (10 short questions, 2/module, 20M), Part B (5 OR-pairs, 1/module, 60M), and Part C (1 scenario OR-pair, 20M).
+   - View the mathematical verification proving **0 concept overlap** between Set A and Set B, and use **Institution Checker Mode** to audit draft papers.
 2. **Quality Gate & Authoring Tab:**
    - Test typing a question with typos (e.g., `softare project managment`).
-   - Observe real-time spelling correction, Bloom's level categorization (L1–L6), and duplicate concept warnings.
-   - Click **"Seal with AES-256 & Store in Bank"** to add it to the bank.
+   - Observe real-time `pyspellchecker` NLP spelling detection with 1-click auto-fix, Bloom's level categorization (L1–L6), CO/PO tagging, per-setter difficulty normalization, and duplicate concept warnings.
+   - Click **"Seal with AES-256-GCM"** to add it to the bank.
 3. **T-40 Just-In-Time Release Tab:**
    - Toggle the timeline slider between **T-60 (Locked)** and **T-40 (Unlock Window)**.
    - Enter the Dean's 6-digit TOTP code (`123456`) and combine the 2-of-3 Shamir key shares.
    - Click **"Download Watermarked PDF"** to generate an official VTU exam paper stamped with Center Code (`2GI`) and forensic tracking codes.
-4. **Emergency Leak Simulation Tab:**
-   - Simulate a leak alert webhook.
-   - Observe the instant revocation of Set A and activation of non-repeating Set B in under 2 seconds.
+4. **Emergency Leak Simulation Tab (Two-Person Approval):**
+   - Stage 1: Initiate a leak alert (or send a payload to `POST /api/release/leak-webhook`).
+   - Stage 2: Co-approve with a distinct second authority to revoke Set A and activate non-repeating Set B in under 2 seconds.
 5. **Hash-Chained Audit Trail Tab:**
    - Inspect the SHA-256 blockchain-style audit log.
    - Click **"Verify Cryptographic Integrity"** to validate that zero logs have been tampered with.

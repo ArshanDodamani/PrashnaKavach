@@ -37,12 +37,25 @@ $PythonExe = if (Test-Path ".venv\Scripts\python.exe") {
     "python"
 }
 
+$prevErrorAction = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 & $PythonExe -c "import fastapi, uvicorn, ortools, spellchecker, reportlab, sqlalchemy, jwt, pyotp, cryptography" 2>$null
-if ($LASTEXITCODE -ne 0) {
+$depsExitCode = $LASTEXITCODE
+$ErrorActionPreference = $prevErrorAction
+
+if ($depsExitCode -ne 0) {
     Write-Host "Installing backend dependencies from requirements.txt..." -ForegroundColor Yellow
+    $ErrorActionPreference = "Continue"
     & $PythonExe -m ensurepip --upgrade 2>$null
     & $PythonExe -m pip install -r requirements.txt
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $pipExitCode = $LASTEXITCODE
+    if ($pipExitCode -ne 0) {
+        Write-Host "Retrying installation without pip cache..." -ForegroundColor Yellow
+        & $PythonExe -m pip install --no-cache-dir -r requirements.txt
+        $pipExitCode = $LASTEXITCODE
+    }
+    $ErrorActionPreference = $prevErrorAction
+    if ($pipExitCode -ne 0) { exit $pipExitCode }
 }
 
 $env:PYTHONPATH = "."

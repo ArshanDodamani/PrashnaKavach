@@ -1,0 +1,1328 @@
+[
+  {
+    "text": "A FinTech startup is developing a UPI-based payment gateway integrated with multiple banking APIs. Three months into development, the lead architect resigns, third-party bank API documentation changes unexpectedly, and server load tests fail during peak transaction simulations. a) Classify these emerging issues into project, product, and business risks, and assess their probability and impact using a risk analysis matrix. (5 Marks) b) Formulate appropriate risk mitigation, avoidance, and contingency strategies for each identified risk as part of the risk planning phase. (5 Marks)",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "You are managing an enterprise ERP migration project for a manufacturing firm. Although status reports from team leads claim the project is \"on schedule,\" you notice frequent late-night commits, an increasing number of unresolved bug tickets, and developers skipping daily stand-ups. a) Identify the specific risk indicators present in this scenario and map them to their underlying potential risks (e.g., schedule slippage, estimation errors, or staff morale issues). (5 Marks) b) Demonstrate how you would implement a continuous risk monitoring mechanism to track these indicators and prevent project failure before the next milestone review. (5 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A mid-sized IT company is transitioning from legacy desktop applications to cloud-native microservices. The assigned project team comprises two senior developers resistant to new cloud tools, three fresh graduates with strong theoretical knowledge but no production experience, and one quality assurance engineer feeling isolated from design discussions. a) Analyze the interpersonal and technical dynamics of this group using Maslow’s Hierarchy of Needs and interaction-oriented vs. task-oriented personality classifications. (5 Marks) b) Propose a structured motivation and team-building plan that addresses both intrinsic and extrinsic motivators to align the team toward high performance. (5 Marks)",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A healthcare software company is initiating a critical AI-assisted diagnostic platform with a strict regulatory compliance deadline. Management wants to assemble a 6-member core development team from a pool of 15 engineers having varied technical expertise, communication styles, and domain experience. a) Analyze the critical technical, organizational, and psychological factors you must evaluate while selecting group members to ensure team cohesiveness and minimize communication overhead. (5 Marks) b) Examine how a lack of group cohesiveness could impact software quality and project velocity, and suggest structural team-organization strategies to mitigate these effects. (5 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A software vendor has won a contract to build a Smart City traffic management dashboard. Midway through execution, the municipal client requests real-time IoT sensor integration that was not part of the original scope, while the underlying open-source mapping library announces end-of-life support. a) Execute the four stages of the Risk Management Process (Identification, Analysis, Planning, and Monitoring) tailored specifically to handle these two disruptions. (6 Marks) b) Design a Risk Register table for this scenario capturing Risk ID, Description, Probability, Effect, Strategy Type, and Contingency Plan. (4 Marks)",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Two parallel project teams in an organization are developing modules for the same e-commerce platform. Team A has highly skilled individual contributors who work in silos and frequently clash over code ownership. Team B has moderately skilled developers who collaborate openly, share knowledge, and consistently meet sprint goals. a) Compare and contrast the behavioral and structural factors driving the performance gap between Team A and Team B from a people-management perspective. (5 Marks) b) Devise an intervention strategy for Team A's project manager to foster teamwork, establish shared accountability, and resolve ongoing technical conflicts. (5 Marks)",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L5",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A software consultancy is bidding for a government contract to develop a public grievance portal. The estimated development cost is ₹45 Lakhs. However, the consultancy wants to enter the public sector market strategically, knowing that future maintenance contracts will be lucrative, even though competitors are likely to bid aggressively. a) Apply the factors affecting software pricing (market opportunity, cost estimation uncertainty, contractual terms, requirements volatility, and financial health) to determine a competitive bidding price strategy. (5 Marks) b) Illustrate how the \"pricing-to-win\" approach could be applied here and outline the safeguards required to prevent financial losses during execution. (5 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Consider the following project schedule data for developing a cloud-based customer analytics dashboard module: T1 (Effort: 12 person-days, Duration: 6 days, Dependencies: — (M1)); T2 (Effort: 16 person-days, Duration: 8 days, Dependencies: — (M2)); T3 (Effort: 20 person-days, Duration: 10 days, Dependencies: T1 (M3)); T4 (Effort: 18 person-days, Duration: 9 days, Dependencies: T1, T2 (M4)); T5 (Effort: 24 person-days, Duration: 12 days, Dependencies: T3, T4 (M5)); T6 (Effort: 14 person-days, Duration: 7 days, Dependencies: T5 (M6)). a) Construct an Activity Network and an Activity Bar Chart (Gantt Chart) representing task durations, dependencies, and milestones (M1–M6). (6 Marks) b) Identify the Critical Path, calculate the minimum project completion time, and analyze the impact on the final delivery date if Task T4 is delayed by 5 days due to resource unavailability. (4 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A startup is building a B2C food-delivery mobile app where market trends and user feedback evolve rapidly. The product owner insists on delivering working features every two weeks, while the investor demands a predictable six-month release roadmap. a) Demonstrate how Agile Planning (Release Planning and Iteration/Sprint Planning) using story points and team velocity can satisfy both the product owner's flexibility and the investor's visibility needs. (5 Marks) b) Illustrate how Atlassian Jira can be configured (Epics, User Stories, Backlog prioritization, Sprint Boards, and Burndown Charts) to execute and track this iterative planning process. (5 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "An organization has been awarded two distinct projects simultaneously: Project Alpha: Flight-control safety firmware for an aerospace client with rigid regulatory standards and fixed hardware specifications. Project Beta: A social-commerce web platform for a retail brand with vague initial requirements and high UI/UX experimentation. a) Analyze the structural differences between Plan-Driven Development and Agile Planning to justify which methodology suits Project Alpha and Project Beta respectively. (5 Marks) b) Outline the essential sections of a formal Software Project Plan required for Project Alpha (covering project organization, risk analysis, hardware/software resource requirements, work breakdown, and monitoring mechanisms). (5 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "A project manager is tasked with estimating the cost and schedule of a large-scale banking core-modernization project. Historical data from similar past projects is incomplete, and the client wants an early cost estimate before requirements are fully frozen, followed by a refined estimate once the system architecture is finalized. a) Apply the COCOMO II multi-stage modeling approach (Application Composition, Early Design, and Post-Architecture models) to explain how estimation precision evolves across the project lifecycle. (6 Marks) b) Identify the inherent limitations of Algorithmic Cost Modeling in this scenario and explain how expert judgment can be combined with algorithmic models to improve estimation accuracy. (4 Marks)",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_SCENARIO",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Define Project Management and explain why it is essential in software development.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "What is Risk Management? List its main objectives.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L1",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Explain the Risk Management Process with suitable steps and examples.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Differentiate between Risk Analyses, Risk Planning, and Risk Monitoring.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "What are Risk Indicators? Give examples of how they help in predicting project issues.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Explain the importance of Managing People in software project management.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "What techniques can be used to Motivate People during different project phases?",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Discuss the factors to be considered while Selecting Group Members for a project team.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "How does Effective Teamwork contribute to project success? Explain with an example.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Identify and describe key factors that can influence Software Pricing in a project.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Explain the Project Planning Process and its main components.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Differentiate between Plan-driven Development and Agile Planning.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "What is Algorithmic Cost Modelling? How is it useful in project estimation?",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Explain the COCOMO II Model and its advantages over traditional estimation models.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Describe how Project Scheduling and Schedule Representation (e.g., Gantt chart) help in tracking project progress.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Your company has been approached to develop an AI-based recruitment management system for a multinational firm. The client requests a detailed cost and effort estimation before finalizing the deal. Using the COCOMO II model, explain how you would estimate the project’s effort, cost, and time. Highlight the main parameters and assumptions considered during estimation.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "QB_SPM_THEORY",
+    "in_past_5_years": false,
+    "past_years_appeared": []
+  },
+  {
+    "text": "Name the program outcomes (POs) associated with the tools utilized for project planning",
+    "module_no": 2,
+    "marks": 2,
+    "co": "CO2",
+    "bloom": "L1",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Project Management in detail",
+    "module_no": 1,
+    "marks": 2,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain in detail the Project Scheduling process with a neat diagram",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "You are the Product Manager for MediTrack, a startup developing an AI-based health monitoring mobile and web application. The app tracks vital signs using wearable devices and provides predictive health analytics using machine learning models. The startup plans to launch within India and later expand to Southeast Asia. Identify and describe the key factors that can influence software pricing in this scenario. Consider aspects like development costs, target market, competition, and scalability.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "You are the Project Manager of a mid-sized software firm that has secured a contract to develop a customized e-commerce web application for a retail client. The project scope includes: User-friendly front-end with responsive design, Secure payment integration, Inventory and order management modules, Admin dashboard with analytics. The project deadline agreed with the client is 6 months, with a total budget of ₹25,00,000. The development team consists of: 1 Technical Lead, 4 Software Developers, 1 UI/UX Designer, 1 QA Engineer. During the third month, the client requests two additional features: Integration with a third-party logistics API, A customer loyalty points system. These additions are expected to increase the project workload by 25%. The client, however, insists on keeping the original deadline. As the Project Manager, how would you apply project management techniques such as scope management, resource allocation, and schedule compression to handle the client’s request for additional features while maintaining the original deadline and budget constraints?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a Bar chart for the given details of tasks, duration and dependencies: T1 (Effort: 15, Duration: 10, Dependencies: -); T2 (Effort: 8, Duration: 15, Dependencies: -); T3 (Effort: 20, Duration: 15, Dependencies: T1 (M1)); T4 (Effort: 5, Duration: 10, Dependencies: -); T5 (Effort: 5, Duration: 10, Dependencies: T2, T4 (M3)); T6 (Effort: 10, Duration: 5, Dependencies: T1, T2 (M4)); T7 (Effort: 25, Duration: 20, Dependencies: T1 (M1)); T8 (Effort: 75, Duration: 25, Dependencies: T4 (M2)); T9 (Effort: 10, Duration: 15, Dependencies: T3, T6 (M5)); T10 (Effort: 20, Duration: 15, Dependencies: T7, T8 (M6)); T11 (Effort: 10, Duration: 10, Dependencies: T9 (M7)); T12 (Effort: 20, Duration: 10, Dependencies: T10, T11 (M8)).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Case Study: You are managing a project team that has recently been struggling with low morale and productivity. The team comprises individuals with varying levels of experience, personal goals, and working styles. Recently, one of your most experienced team members expressed frustration about feeling underappreciated, while a newer team member is facing challenges adapting to the team culture. To improve both individual motivation and team spirit, you are considering several strategies, such as introducing recognition programs, offering flexible work arrangements, and promoting collaborative problem-solving sessions. Analyze the following: Identify the key factors affecting individual motivation and team spirit within this team. Explain how these factors may impact overall project performance. Propose an alternative approach or a combination of strategies that might better address both individual motivation and team spirit in a sustainable way.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_IA1_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Name the program outcomes (POs) associated with the tools utilized for Software Testing",
+    "module_no": 4,
+    "marks": 2,
+    "co": "CO4",
+    "bloom": "L1",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the following with respect software Testing- (i). Error (ii). Fault (iii). Failure",
+    "module_no": 4,
+    "marks": 2,
+    "co": "CO4",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the importance of Boundary Value Testing",
+    "module_no": 5,
+    "marks": 6,
+    "co": "CO5",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Using the given data about specified behaviours, programmed behaviours, and corresponding test cases, apply your understanding of Venn diagrams to construct an appropriate Venn diagram that visually represents the relationships among tested, untested, specified, unspecified, and programmed behaviours. The data is as follows: 2,5: Specified behaviour that are not tested; 1,4: Specified behaviour that are tested; 3,7: Test cases corresponding to unspecified behaviour; 2,6: Programmed behaviour that are not tested; 1,3: Programmed behaviour that are tested; 4,7: Test cases that are tested behaviour.",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Apply the concept of Boundary Value Testing to the given program that determines the next date. Using the valid input ranges (Day: 1–31, Month: 1–31, Year: 1900–2000), construct and list the appropriate boundary-based test cases, and determine how many total test cases are required.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Analyze the logic required to validate and classify a triangle based on three side lengths. Break down the decision-making steps and construct a flowchart that illustrates how the program distinguishes between invalid triangles and valid ones classified as Equilateral, Isosceles, or Scalene.",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Analyze the input domain of the Commission problem involving the variables locks, stocks, and barrels. Using this analysis, identify valid and invalid equivalence classes and construct a comprehensive set of test cases. Your solution must include Weak Robust and Strong Robust Equivalence Test Cases, along with justification for how each case addresses specific input class boundaries and error conditions.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_IA2_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Project Planning in detail with example.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Project Management in detail",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the following with respect software Testing- (a) Defect (b) Incident",
+    "module_no": 4,
+    "marks": 6,
+    "co": "CO4",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the Boundary Value Testing with neat diagram.",
+    "module_no": 5,
+    "marks": 6,
+    "co": "CO5",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain in detail the Project Scheduling process with a neat diagram.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "What is Security Risk management? Explain in detail.",
+    "module_no": 3,
+    "marks": 6,
+    "co": "CO3",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Risk Management with example.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "You are the Product Manager for MediTrack, a startup developing an AI-based health monitoring mobile and web application. The app tracks vital signs using wearable devices and provides predictive health analytics using machine learning models. The start-up plans to launch within India and later expand to Southeast Asia. Identify and describe the key factors that can influence software pricing in this scenario. Consider aspects like development costs, target market, competition, and scalability",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "How would you proactively identify and mitigate potential security risks, such as user data breaches or API vulnerabilities, in your travel planning app while balancing user experience and system performance?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a Bar chart for the given details of tasks, duration and dependencies: T1 (Effort: 15, Duration: 10, Dependencies: -); T2 (Effort: 8, Duration: 15, Dependencies: -); T3 (Effort: 20, Duration: 15, Dependencies: T1 (M1)); T4 (Effort: 5, Duration: 10, Dependencies: -); T5 (Effort: 5, Duration: 10, Dependencies: T2, T4 (M3)); T6 (Effort: 10, Duration: 5, Dependencies: T1, T2 (M4)); T7 (Effort: 25, Duration: 20, Dependencies: T1 (M1)); T8 (Effort: 75, Duration: 25, Dependencies: T4 (M2)); T9 (Effort: 10, Duration: 15, Dependencies: T3, T6 (M5)); T10 (Effort: 20, Duration: 15, Dependencies: T7, T8 (M6)); T11 (Effort: 10, Duration: 10, Dependencies: T9 (M7)); T12 (Effort: 20, Duration: 10, Dependencies: T10, T11 (M8)).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Case Study: You are managing a project team that has recently been struggling with low morale and productivity. The team comprises individuals with varying levels of experience, personal goals, and working styles. Recently, one of your most experienced team members expressed frustration about feeling underappreciated, while a newer team member is facing challenges adapting to the team culture. To improve both individual motivation and team spirit, you are considering several strategies, such as introducing recognition programs, offering flexible work arrangements, and promoting collaborative problem-solving sessions. Analyze the following: Identify the key factors affecting individual motivation and team spirit within this team. Explain how these factors may impact overall project performance. Propose an alternative approach or a combination of strategies that might better address both individual motivation and team spirit in a sustainable way.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "You are working as a Security Risk Manager for a financial technology (FinTech) company that handles sensitive customer data and online transactions. Recently, the company experienced a minor data breach due to a third-party vendor’s vulnerability. Although no major data was compromised, the incident has raised concerns among management and clients. At the same time, the company is preparing to launch a new mobile payment application, which will handle thousands of daily transactions. You are responsible for identifying potential security risks, creating mitigation plans, and ensuring compliance with data protection laws and cybersecurity frameworks. As the Security Risk Manager, how would you assess, prioritize, and manage security risks to ensure both regulatory compliance and customer trust before launching the new application?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "How would you approach the design of a security architecture for your travel planning app to ensure robust protection of sensitive user data, such as payment details and personal information, while addressing challenges like scalability, third-party integrations, and evolving cybersecurity threats?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "For the following data Draw the Venn diagram: 2,5 Specified Behaviour that are not tested; 1,4 Specified behaviour that are tested; 3,7 Test case corresponding to unspecified behaviour; 2,6 Programmed behaviour that are not tested; 1,3 Programmed behaviour that are tested; 4,7 Test cases that are unprogrammed behaviour.",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Design a flow chart for the commission problem. Consider the following data- Sales <= 1000, commission= 10% , Sales >1001 to 2000 ,commission=15%",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Consider a program for determining the Next date. Input: Day, Month, Year with valid range as 1<= Day<=31, 1<=Month<=12, 2000<=year<=3000 Design the test cases using Boundary Value Testing. Also mention the total number of Test cases.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Design a test cases for triangle problem which generates the output as Not a triangle, Equilateral, Isosceles or Scalene using equivalence class methodology.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "A project team under your supervision is struggling to collaborate due to a clash of different personality types: some team members are highly detail-oriented, while others prioritize speed and innovation. Analyze the underlying causes of these issues, suggest a strategy for team selection and motivation, and recommend actionable approaches to resolve these interpersonal struggles. Provide examples of interventions and justify how each could improve teamwork and project outcomes.",
+    "module_no": 1,
+    "marks": 20,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Your company is rolling out a new healthcare information platform. As part of the security engineering team, you must ensure that sensitive data is protected and the platform can withstand cyber-attacks. Analyze and map the different stages in system survivability for this platform, evaluating potential threats and how each stage addresses them. Present your security architecture and justify your choices in maintaining compliance and system integrity under attack scenarios.",
+    "module_no": 3,
+    "marks": 20,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the following terms with respect to software projects. i) Invisibility ii) Complexity iii) Flexibility",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Explain the various uncertainties that cause project risks.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "The Apollo hospital located in Bangalore has various departments like Outpatient department (OPD), Surgical department, Inpatient service (IP), Nursing department, Physical medicine, Paramedical department, and Rehabilitation department, Dietary department, Pharmacy department, Operation theater complex (OT), Radiology department (X-ray) etc. Identify the stakeholders of Apollo hospital and classify them into various types of stakeholders.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Identify the commonly experienced problems by the following people working in IT industry: i) managers ii) fresh graduates who have joined newly.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Sia has to make a plan for the SBI banking project. Construct a stepwise project planning with an appropriate diagram which helps Sia to complete her task.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "i) Construct an activity network where there are 4 modules A, B, C and D. It starts with specification of overall system, followed by specification of all modules and then design of all modules. Then all modules are coded and tested separately. And finally they are integrated and system testing is performed. ii) Now Amanda decides that after the specification of modules A, B, C and D, the four specifications need to be carefully checked to see that they are consistent and compatible. With necessary modifications, construct the same activity network again.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "You are planning an activity which requires the use of a crane. You can rent either a small or large crane. The small crane costs less to rent ($10,000 versus $16,000 for the large crane), but will be slower. As currently planned the activity is not on the critical path, however, an analysis has indicated that there is a 30% probability that the activity will become critical. In this case, each day’s delay in the activity will cost the project $5000. The table indicates the delay probabilities (short, medium or long) and their respective delays associated with the small or large crane. Small crane: Long (Prob 0.2, Delay 10 days), Medium (Prob 0.5, Delay 5 days), Small (Prob 0.3, Delay 2 days). Large crane: Long (Prob 0.2, Delay 3 days), Medium (Prob 0.5, Delay 2 days), Small (Prob 0.3, Delay 1 day). Solve this problem using decision tree. Using expected monetary values with a risk-neutral attitude, which crane should the project manager choose?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Construct an appropriate system development model for an educational institution which is simple and small project where the requirements are certain and fixed. Describe the model with diagram.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Construct a project reporting structures to illustrate the typical reporting structure for medium and large projects.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Utilize the list of factors that will need to be considered in risk identification to answer the following question. Brigette finds that Brightmouth college does not have a project hazard checklist or questionnaire and decides to produce her own for the payroll project. List few questions that she might include under each of the above factors. Also Interpret those factor as in how each of it can be used in risk identification.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Amanda decides to delay the specification of module C for a further day to ensure that only three analyst-designers will be required. The relevant part of her bar chart and resource histogram are shown in the figures. Analyse the bar chart and histogram and conclude which activities will now be critical?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "What is the project? Discuss in brief the different stakeholders of software process.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Write the difference between contract management and software project management.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss Traditional Vs Modern project management practices.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the two approaches for risk identification.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "What is PERT? Below are the details of the project. The table shows the activities of a network along with their time estimates in weeks: 1-2 (a=1, m=1, b=7); 1-3 (a=1, m=4, b=7); 1-4 (a=2, m=2, b=8); 2-5 (a=1, m=1, b=1); 3-5 (a=2, m=5, b=14); 4-6 (a=2, m=5, b=8); 5-6 (a=3, m=6, b=15). Perform the following: i. Draw the Project Network ii. Find the Expected Duration and Variance of each activity iii. Calculate the Earliest and Latest occurrence for each event iv. Calculate the Expected Project Length v. Calculate Variance and Standard Deviation of project length vi. Find the probability of the project completing in 19 days.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Explain the general approaches for recruitment process.",
+    "module_no": 1,
+    "marks": 8,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss in brief all the four motivational models.",
+    "module_no": 1,
+    "marks": 12,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Explain five basic stages of team building and development.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss Belbin’s theory of building a team. According to him who are the different people who should be included in a team?",
+    "module_no": 1,
+    "marks": 8,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the importance of Testing in software development life cycle. Discuss its two approaches and 3 stages of software testing.",
+    "module_no": 4,
+    "marks": 12,
+    "co": "CO4",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Explain the commonly experienced problems by a manager.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain project scope and objectives (step 1) in stepwise project planning.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain technical plan contents list.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the different estimates required in PERT network and also how to calculate estimated time and standard deviation for activities with an example.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the categories of resources.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the key characteristics of a project.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the different types of stakeholders with an example for each type.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "A public library department is considering the implementation of a computer-based system to help administer book loans at libraries. Identify the stakeholders in such a project. What might be the objectives of such a project and how might the success of the project be measured in practical terms?",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Star Airlines is planning to add more flight connections to some cities from Belagavi and eliminate few flight connections to some cities from Belagavi based on the passenger traffic between Belagavi and other cities. The data is collected from Airports Authority of India (AAI) from last 6 months. Construct a project control cycle to help Star Airlines to take decisions.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "A new start up in software industry has started accepting the projects. Apply the stepwise planning to explain how a software project should be planned before the execution of a plan with neat diagram.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "In order to carry out usability tests for a new word processing application, the software has to be written and debugged. User instructions have to be available describing how the application is to be used. These have to be scrutinized in order to plan and design the tests. Subjects who will use the application in the tests will need to be selected. As part of this selection process, they will have to complete a questionnaire giving details of their past experience of, and training in, typing and using word processing applications. The subjects will carry out the required tasks using the word processing application. The tasks will be timed and any problems the subjects encounter with the application will be noted. After the test, the subjects will complete another questionnaire about what they felt about the application. All the data from the tests will be analysed and a report containing recommendations for changes to the application will be drawn up. Develop a Product Breakdown Structure, a Product Flow Diagram for the above.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Choose the appropriate process model for developing a simple and small software system with fixed set of requirements. Demonstrate how it is appropriate",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Identify the strategies for the risk reduction and also identify the risk reduction techniques for the following risks: i) Personnel shortfalls ii) Unrealistic time and cost estimates iii) Developing the wrong software functions iv) Developing the wrong user interface v) Late changes to requirements",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Ria is a newly appointed manager in a software company. She has allocate resources to projects appropriately. Before that she has to identify the resources available. Identify the categories of resources Ria has to consider in IT industry.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a PERT network for following activities given with their time estimates. The PERT network should include all the activities, events, the estimated time and standard deviation of both activities and events. A(1-2): O=4, P=16, M=7; B(1-3): O=3, P=15, M=6; C(2-4): O=7, P=31, M=13; D(3-4): O=3, P=9, M=6; E(3-5): O=5, P=13, M=10; F(1-5): O=6, P=21, M=12; G(5-6): O=5, P=17, M=9; H(4-6): O=4, P=26, M=14.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a bar chart and resource histogram for analyst/designers for the following requirement: (Float can be assumed) Specification of overall system (5 weeks 3 days, Start Day 1); Specify module A (4 weeks, Week 6 4th day); Specify module B (4 weeks, Week 6 4th day); Specify module C (4 weeks, Week 6 4th day); Specify module D (4 weeks, Week 6 4th day); Check specifications (2 days, Week 10 4th day); Design module A (6 days, Week 11 2nd day); Design module B (9 days, Week 11 2nd day); Design module C (23 days, Week 11 2nd day); Design module D (10 days, Week 11 2nd day).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Project Planning in detail with example.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Project Management in detail.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the following with respect software Testing- (a) Error (b) Fault",
+    "module_no": 4,
+    "marks": 6,
+    "co": "CO4",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain the importance of Boundary Value Testing.",
+    "module_no": 5,
+    "marks": 6,
+    "co": "CO5",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain in detail the Project Scheduling process with a neat diagram.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Security risk management in detail.",
+    "module_no": 3,
+    "marks": 6,
+    "co": "CO3",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Explain Risk Management with example.",
+    "module_no": 1,
+    "marks": 6,
+    "co": "CO1",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "As a project manager, you have been assigned a new project with a tight deadline and a limited budget. You need to ensure that the project planning process is thorough to avoid potential risks and stay on track. Outline the key stages of the project planning process and purpose of each stage. Discuss the importance of stakeholder involvement during the planning process and suggest effective ways to incorporate their input.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "How would you proactively identify and mitigate potential security risks, such as user data breaches or API vulnerabilities, in your travel planning app while balancing user experience and system performance?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a Bar chart for the given details of tasks, duration and dependencies: T1 (Effort: 15, Duration: 10, Dependencies: -); T2 (Effort: 8, Duration: 15, Dependencies: -); T3 (Effort: 20, Duration: 15, Dependencies: T1 (M1)); T4 (Effort: 5, Duration: 10, Dependencies: -); T5 (Effort: 5, Duration: 10, Dependencies: T2, T4 (M3)); T6 (Effort: 10, Duration: 5, Dependencies: T1, T2 (M4)); T7 (Effort: 25, Duration: 20, Dependencies: T1 (M1)); T8 (Effort: 75, Duration: 25, Dependencies: T4 (M2)); T9 (Effort: 10, Duration: 15, Dependencies: T3, T6 (M5)); T10 (Effort: 20, Duration: 15, Dependencies: T7, T8 (M6)); T11 (Effort: 10, Duration: 10, Dependencies: T9 (M7)); T12 (Effort: 20, Duration: 10, Dependencies: T10, T11 (M8)).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "How would you create and maintain a project schedule for your travel planning app that ensures timely delivery while accounting for potential risks such as feature creep, resource constraints, and unforeseen development delays?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Drawing insights from the data breach incident faced by Expedia, where unauthorized access exposed sensitive customer information, how would you design and implement a security risk management plan for your travel planning app to prevent similar breaches while maintaining seamless user experience and compliance with data protection regulations?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "How would you approach the design of a security architecture for your travel planning app to ensure robust protection of sensitive user data, such as payment details and personal information, while addressing challenges like scalability, third-party integrations, and evolving cybersecurity threats?",
+    "module_no": 3,
+    "marks": 10,
+    "co": "CO3",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "For the following data Draw the Venn diagram: 41,58 Specified Behaviour that are not tested; 31,47 Specified behaviour that are tested; 43,71 Test case corresponding to unspecified behaviour; 42,61 Programmed behaviour that are not tested; 31,43 Programmed behaviour that are tested; 47,71 Test cases that are unprogrammed behaviour.",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Given the case of a bank’s ATM network suffering from software glitches that led to service outages and customer dissatisfaction, design a simple Automatic Teller Machine (ATM) system to ensure high availability, secure transactions, and seamless recovery from system failures while maintaining compliance with banking regulations?",
+    "module_no": 4,
+    "marks": 10,
+    "co": "CO4",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Consider a program for determining the Next date. Input: Day, Month, Year with valid range as 1<= Day<=31, 1<=Month<=12, 2000<=year<=3000 Design the test cases using Boundary Value Testing. Also mention the total number of Test cases.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Consider a program for determining the previous date. Input: Day, Month, Year with valid range as 1<= Day<=31, 1<=Month<=12, 1900<=year<=1950 Design the test cases using Worst Case Testing. Also mention the total number of Test cases.",
+    "module_no": 5,
+    "marks": 10,
+    "co": "CO5",
+    "bloom": "L3",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "A software development company faced project failure due to poor risk management, leading to budget overruns, security vulnerabilities, and missed deadlines. After implementing a structured risk management process—identification, assessment, mitigation, monitoring, and control—the company successfully delivered subsequent projects on time and within budget. Analyze how each phase of the risk management process contributed to project success. Compare this structured approach with an ad-hoc risk management strategy in project management.",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L4",
+    "setter_id": "PYQ_22CS51_SEE_FEB2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  }
+]

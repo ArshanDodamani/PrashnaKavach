@@ -1,0 +1,338 @@
+[
+  {
+    "text": "Explain the contents of Product Description.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "List the different cost-benefit evaluation techniques. Explain any one in detail.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Explain the two ways of prioritising activities in scheduling resources. Write the Burman’s priority list.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Explain the various priorities that might be applied in deciding levels of monitoring.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Summarize the five major components of computer-based information systems.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Belinda works for 15 days on Specification of module B, 25 days on module C, 4 days on design module C, 6 days on system integration. Tom works for 15 days on specification of module D, 4 days on design module D, 6 days on design module B. Daisy works for 20 days on specification of module A, 7 days on design module A. Gavin works for 30 days on code and test module A. Purdy works for 30 days on code and test module B. Justin works for 15 days on code and test module C. Spencer works for 25 days on code and test module D. The total duration of project is 20 weeks. Amanda finds that IOE recovers some overheads as oncosts on direct staff costs although others are recovered by charging a fixed $200 per day against projects. Staff costs (including overheads) are: Amanda $300/day, Belinda $250/day, Tom $175/day, Daisy $225/day, Gavin $150/day, Purdy $150/day, Justin $150/day, Spencer $150/day. In addition to the commitments in the work plan given above Amanda estimates that, in total, she will have spent an additional 10 days planning the project and carrying out the post-project review. Make use of given data to calculate the total cost for Amanda’s project on this basis. How is the expenditure spread over the life of the project?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Brigette at Brightmouth college has been told that there is a requirement, now that the payroll system has been successfully installed, to create a subsystem that analyses the staffing costs for each course. Details of the pay that each member of staff receives can be obtained from the payroll standing data. The number of hours that each member of staff spends teaching on each course can be obtained from standing files in a computer-based time-tabling system. Identify what tasks would have to be undertaken to implement this requirement? Try to identify tasks that would take one person about 1 or 2 weeks. Which tasks are the ones whose durations are most difficult to estimate?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Categorize each of the following systems according to the classifications based on project characteristics and describe the characteristics: i) A payroll system ii) A system to control a bottling plant iii) A system that holds details of the plans of plant used by a water company to supply water to consumers iv) A software application to support project managers v) A system used by lawyers to get hold of case law relating to company taxation.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Compare the projects given in table below based on criteria: i) Net profit ii) Payback period. Conclude which project is worthwhile considering the two criteria separately. Year 0: Project A -8000, Project B -8000, Project C -10000; Year 1: A 4000, B 1000, C 2000; Year 2: A 4000, B 2000, C 2000; Year 3: A 2000, B 4000, C 6000; Year 4: A 1000, B 3000, C 2000; Year 5: A 500, B 9000, C 2000; Year 6: A 500, B 6000, C 2000 (in $).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Construct a Time sheet for employee who is currently working on 4 projects P18, P25, P33 and P59 at Infosys. Work completed in P18 is 25%, P25 is 55% and P33 is 70% and P59 is 90%. Other assumptions made should be clearly stated before the construction of Time sheet. Describe the Timesheet constructed.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L4",
+    "setter_id": "PYQ_21IS61_SEE_2024",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2024
+    ]
+  },
+  {
+    "text": "Discuss the concern and key aspects of project portfolio management.",
+    "module_no": 2,
+    "marks": 8,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss any two cost-benefit evaluation techniques with an example for each.",
+    "module_no": 2,
+    "marks": 12,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the different costs associated with projects",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Explain different ways of prioritizing activities of a project.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss how the review process helps in project monitoring and ensuring quality of products.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "List and explain the different methods of performing earned value analysis.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the important activities that are carried out as part of project termination review process.",
+    "module_no": 2,
+    "marks": 6,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss in brief different stages in Contract Placement.",
+    "module_no": 2,
+    "marks": 12,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss different types of contracts that could be placed to complete the software package.",
+    "module_no": 2,
+    "marks": 8,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the different ways of categorizing group tasks.",
+    "module_no": 2,
+    "marks": 8,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "What are the different process capability models available? Discuss Capability Maturity Model Integration (CMMI) process based technique.",
+    "module_no": 2,
+    "marks": 8,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Write a note on six sigma methodologies.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Discuss the importance of quality plans in the organization. Write the entries of quality plans.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L2",
+    "setter_id": "PYQ_18CS563_SEE_2023",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2023
+    ]
+  },
+  {
+    "text": "Choose the best project in each of the given methods among the 4 projects. Methods are as follows: i) Net profit ii) Payback period iii) Return on investment. Year 0: P1 -100000, P2 -1000000, P3 -100000, P4 -120000; Year 1: P1 10000, P2 200000, P3 30000, P4 30000; Year 2: P1 10000, P2 200000, P3 30000, P4 30000; Year 3: P1 10000, P2 200000, P3 30000, P4 30000; Year 4: P1 20000, P2 200000, P3 30000, P4 30000; Year 5: P1 100000, P2 300000, P3 30000, P4 75000.",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Solve the following problem. Given the quantity(Qx) of X and Total utility(TUx) of X, compute the Marginal Utility(MUx) of X. Construct the Total Utility curve and Marginal Utility curve. (Qx, TUx): (1, 12), (2, 20), (3, 26), (4, 30), (5, 32), (6, 32), (7, 30).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Construct a consumer equilibrium curve with the given data. Explain the curve in detail. (Qx, Price Px, MUx): (1, 2, 5), (2, 2, 4), (3, 2, 3), (4, 2, 2), (5, 2, 1).",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "Belinda works for 15 days on Specification of module B, 25 days on module C, 4 days on design module C, 6 days on system integration. Tom works for 15 days on specification of module D, 4 days on design module D, 6 days on design module B. Daisy works for 20 days on specification of module A, 7 days on design module A. Gavin works for 30 days on code and test module A. Purdy works for 30 days on code and test module B. Justin works for 15 days on code and test module C. Spencer works for 25 days on code and test module D. The total duration of project is 20 weeks. Amanda finds that IOE recovers some overheads as oncosts on direct staff costs although others are recovered by charging a fixed $200 per day against projects. Staff costs (including overheads) are: Amanda $300/day, Belinda $250/day, Tom $175/day, Daisy $225/day, Gavin $150/day, Purdy $150/day, Justin $150/day, Spencer $150/day. In addition to the commitments in the work plan given above Amanda estimates that, in total, she will have spent an additional 10 days planning the project and carrying out the post-project review. Make use of given data to calculate the total cost for Amanda’s project on this basis. How is the expenditure spread over the life of the project?",
+    "module_no": 2,
+    "marks": 10,
+    "co": "CO2",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  },
+  {
+    "text": "An automobile manufacturer is considering whether a new car model development project should consider gas model, only a hybrid model, or both a gas and hybrid models. The manufacturer knows that his returns will vary depending on the future price of gas (increase, decrease, fluctuate). Construct a decision tree to solve this. Using expected monetary values, which development choice should be chosen? Increase (Prob 0.5): Gasoline 1200, Hybrid 1500, Both 650; Decrease (Prob 0.3): Gasoline 600, Hybrid 300, Both 650; Fluctuate (Prob 0.2): Gasoline 300, Hybrid -200, Both 650 (Profit $M).",
+    "module_no": 1,
+    "marks": 10,
+    "co": "CO1",
+    "bloom": "L3",
+    "setter_id": "PYQ_22IS51_SEE_2025",
+    "in_past_5_years": true,
+    "past_years_appeared": [
+      2025
+    ]
+  }
+]

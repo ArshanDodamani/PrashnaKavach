@@ -1,13 +1,13 @@
 # Stage 04: Fair Assembly — **Maaz**
 
 > **Pipeline Stage:** `04 · Fair assembly` — *Pattern, CO coverage and 5-year freshness (`OR-Tools CP-SAT`)*  
-> **Development Mode:** Build in your own separate folder `stage04_fair_assembly/` and verify with `pytest` before merging.
+> **Development Mode:** Build in your own separate folder `fair_assembly_engine/` and verify with `pytest` before merging.
 
 ---
 
 ## 1. Folder Structure & Dependencies
 ```text
-stage04_fair_assembly/
+fair_assembly_engine/
 ├── __init__.py
 ├── models.py          # Pydantic schemas (PaperSection, GeneratedPaper, AssemblyRequest)
 ├── cp_sat_solver.py   # OR-Tools CP-SAT solver for Set A & disjoint Set B

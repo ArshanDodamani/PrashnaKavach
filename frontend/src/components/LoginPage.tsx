@@ -103,7 +103,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         <div className="flex items-center gap-2">
           <span className="font-semibold text-[#192B45]">KLS GIT Examination Portal</span>
           <span>·</span>
-          <span>Pilot: SPM (21CS51)</span>
+          <span>Pilot: SPM (22CS51)</span>
         </div>
         <div className="flex items-center gap-2 font-mono text-[11px]">
           <span className="inline-block w-2 h-2 rounded-full bg-[#168477]"></span>

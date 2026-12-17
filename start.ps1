@@ -37,9 +37,31 @@ try {
 }
 
 if (-not (Test-Path $OcrUvicorn)) {
-    Write-Host "WARNING: .venv-ocr not found. OCR will appear offline until installed:" -ForegroundColor Yellow
-    Write-Host "  py -3.11 -m venv .venv-ocr" -ForegroundColor Yellow
-    Write-Host "  .\.venv-ocr\Scripts\python.exe -m pip install -r ocr_service\requirements-ocr.txt" -ForegroundColor Yellow
+    Write-Host "Setting up .venv-ocr and installing OCR requirements..." -ForegroundColor Yellow
+    $OcrVenvDir = Join-Path $Dir ".venv-ocr"
+    $prevErr = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    if (-not (Test-Path $OcrVenvDir)) {
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            py -3.11 -m venv $OcrVenvDir 2>$null
+            if ($LASTEXITCODE -ne 0) { python -m venv $OcrVenvDir }
+        } else {
+            python -m venv $OcrVenvDir
+        }
+    }
+    $OcrPy = Join-Path $OcrVenvDir "Scripts\python.exe"
+    if (Test-Path $OcrPy) {
+        & $OcrPy -m ensurepip --upgrade 2>$null
+        & $OcrPy -m pip install --default-timeout=300 --retries 5 -r (Join-Path $Dir "ocr_service\requirements-ocr.txt")
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "WARNING: Failed to install OCR requirements (Python 3.11 recommended). OCR sidecar will be offline." -ForegroundColor Yellow
+        }
+    }
+    $ErrorActionPreference = $prevErr
+}
+
+if (-not (Test-Path $OcrUvicorn)) {
+    Write-Host "WARNING: .venv-ocr not ready. OCR will be unavailable until Python 3.11 + requirements-ocr.txt are installed." -ForegroundColor Yellow
 } elseif ($OcrPortInUse) {
     Write-Host "OCR sidecar already listening on http://127.0.0.1:8090 (skipping duplicate launch)." -ForegroundColor DarkCyan
 } else {

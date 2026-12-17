@@ -36,8 +36,16 @@ class DataStore:
     def _seed_if_empty(self):
         db = SessionLocal()
         try:
+            es = db.query(ExamStateModel).first()
+            if es and es.course_code == "21CS51":
+                db.query(QuestionModel).delete()
+                db.query(PaperModel).delete()
+                db.query(UserModel).delete()
+                db.query(ExamStateModel).delete()
+                db.commit()
+
             if db.query(UserModel).count() > 0:
-                return  # Already seeded
+                return  # Already seeded with 22CS51
 
             # Seed users with real bcrypt hashes and TOTP secrets
             users_data = [
@@ -76,8 +84,20 @@ class DataStore:
                 )
                 db.add(user)
 
-            # Seed questions: cluster, calibrate, encrypt, persist
-            clustered = dedup_engine.cluster_questions(RAW_QUESTIONS_DATA)
+            # Seed questions: combine KLS GIT spm_questions.json + RAW_QUESTIONS_DATA
+            from pathlib import Path
+            git_json = Path(__file__).resolve().parents[3] / "ingestion_engine" / "data" / "spm_questions.json"
+            combined_questions = []
+            if git_json.exists():
+                with open(git_json, "r", encoding="utf-8") as f:
+                    git_qs = json.load(f)
+                for idx, item in enumerate(git_qs, start=1):
+                    q_item = dict(item)
+                    q_item.setdefault("id", f"GIT-Q{idx:03d}")
+                    combined_questions.append(q_item)
+            combined_questions.extend(RAW_QUESTIONS_DATA)
+
+            clustered = dedup_engine.cluster_questions(combined_questions)
             calibrated = difficulty_calibrator.calibrate_bank(clustered)
 
             for q in calibrated:
@@ -100,10 +120,11 @@ class DataStore:
                     encrypted_wrapped_dek=enc["wrapped_dek"],
                     encrypted_dek_nonce=enc["dek_nonce"],
                 )
-                db.add(qm)
+                db.merge(qm)
 
             # Seed exam state
-            db.add(ExamStateModel(id=1))
+            if db.query(ExamStateModel).count() == 0:
+                db.add(ExamStateModel(id=1, course_code="22CS51"))
 
             # Seed genesis audit block
             genesis = audit_logger.chain[0]

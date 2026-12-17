@@ -121,11 +121,11 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                 }}
                 className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
               >
-                <option value={1}>Module 1: Introduction & Project Evaluation (CO1)</option>
-                <option value={2}>Module 2: Life Cycle Approaches & Estimation (CO2)</option>
-                <option value={3}>Module 3: Activity Planning & Networks (CO3)</option>
-                <option value={4}>Module 4: Risk Management & Resource Allocation (CO4)</option>
-                <option value={5}>Module 5: Monitoring, Contracts & Managing People (CO5)</option>
+                <option value={1}>Module 1: Project Management &amp; Risk Management (CO1)</option>
+                <option value={2}>Module 2: Project Planning, Scheduling &amp; COCOMO II (CO2)</option>
+                <option value={3}>Module 3: Security Engineering &amp; System Survivability (CO3)</option>
+                <option value={4}>Module 4: Software Testing &amp; Test Case Design (CO4)</option>
+                <option value={5}>Module 5: Boundary Value &amp; Equivalence Class Testing (CO5)</option>
               </select>
             </div>
 

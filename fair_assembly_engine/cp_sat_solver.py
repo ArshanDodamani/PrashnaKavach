@@ -43,7 +43,7 @@ class PaperAssemblyEngine:
         candidates = [
             q for q in pool if q.get("concept_cluster_id") not in forbidden_concept_ids
         ]
-        total_questions = 22
+        total_questions = 19
         if len(candidates) < total_questions:
             self.last_error = (
                 f"Insufficient candidate pool for {set_type}: need at least {total_questions} "
@@ -77,6 +77,8 @@ class PaperAssemblyEngine:
         part_b_eligible: List[int] = []
         part_c_eligible: List[int] = []
 
+        has_twenty_mark_pool = sum(1 for q in candidates if q.get("marks", 0) == 20) >= 2
+
         for i, q in enumerate(candidates):
             model.Add(x[i] == a[i] + b[i] + c[i])
             model.Add(a[i] + b[i] + c[i] <= 1)
@@ -102,14 +104,18 @@ class PaperAssemblyEngine:
                 history_indices.append(i)
 
             marks = q.get("marks", 8)
-            if marks <= 4:
+            if marks <= 6:
                 part_a_eligible.append(i)
                 model.Add(b[i] == 0)
                 model.Add(c[i] == 0)
             else:
                 model.Add(a[i] == 0)
-                part_b_eligible.append(i)
-                if marks >= 8:
+                if marks < 20:
+                    part_b_eligible.append(i)
+                else:
+                    model.Add(b[i] == 0)
+
+                if (has_twenty_mark_pool and marks == 20) or (not has_twenty_mark_pool and marks >= 10):
                     part_c_eligible.append(i)
                 else:
                     model.Add(c[i] == 0)
@@ -135,12 +141,17 @@ class PaperAssemblyEngine:
             )
             return None
 
-        # Total selected questions = 22
+        # Total selected questions = 19 (7 Part A + 10 Part B + 2 Part C)
         model.Add(sum(x) == total_questions)
 
-        # Constraint 1: VTU 3-Part Pattern
+        # Constraint 1: KLS GIT 3-Part Pattern
+        # Part A: 7 questions total (at least 1 and at most 2 per module M1-M5)
+        # Part B: 10 questions (2 per module = 5 OR-pairs)
+        # Part C: 2 questions (1 scenario OR-pair)
+        model.Add(sum(a) == 7)
         for m in range(1, 6):
-            model.Add(sum(a[i] for i in module_groups[m]) == 2)
+            model.Add(sum(a[i] for i in module_groups[m]) >= 1)
+            model.Add(sum(a[i] for i in module_groups[m]) <= 2)
             model.Add(sum(b[i] for i in module_groups[m]) == 2)
         model.Add(sum(c) == 2)
 
@@ -175,16 +186,20 @@ class PaperAssemblyEngine:
         for idxs in setter_groups.values():
             model.Add(sum(x[i] for i in idxs) <= 8)
 
-        # Objective: quality + freshness + diversity + higher-order preference for Part C
+        # Objective: quality + freshness + diversity + scenario/higher-order preference for Part C
         weights = []
         for q in candidates:
             diff_pref = 10 - int(abs(q.get("calibrated_difficulty", 3.0) - 3.0) * 2)
             fresh_pref = 5 if not q.get("in_past_5_years") else 0
-            diversity = rng.randint(1, 40)
-            weights.append(diff_pref + fresh_pref + diversity)
+            git_pref = 6 if str(q.get("setter_id", "")).startswith(("PYQ_", "QB_")) else 0
+            diversity = rng.randint(1, 35)
+            weights.append(diff_pref + fresh_pref + git_pref + diversity)
 
         part_c_bonus = sum(
-            (6 if candidates[i].get("bloom") in ("L4", "L5", "L6") else 0) * c[i]
+            (
+                (18 if "SCENARIO" in str(candidates[i].get("setter_id", "")) or candidates[i].get("marks", 0) == 20 else 0)
+                + (6 if candidates[i].get("bloom") in ("L4", "L5", "L6") else 0)
+            ) * c[i]
             for i in range(n)
         )
         model.Maximize(sum(weights[i] * x[i] for i in range(n)) + part_c_bonus)
@@ -214,7 +229,7 @@ class PaperAssemblyEngine:
         for m in range(1, 6):
             for s in [q for q in part_a_raw if q["module_no"] == m]:
                 q_copy = dict(s)
-                q_copy["q_no"] = f"Q{q_counter}"
+                q_copy["q_no"] = f"{q_counter}"
                 q_copy["marks"] = 6
                 part_a_questions.append(q_copy)
                 q_counter += 1
@@ -222,27 +237,27 @@ class PaperAssemblyEngine:
             deeps = [q for q in part_b_raw if q["module_no"] == m]
             if len(deeps) >= 2:
                 qa, qb = dict(deeps[0]), dict(deeps[1])
-                qa["q_no"] = f"Q{m + 10} (a)"
+                qa["q_no"] = f"{6 + 2 * m}"
                 qa["marks"] = 10
                 qa["or_choice"] = True
-                qb["q_no"] = f"Q{m + 10} (b)"
+                qb["q_no"] = f"{7 + 2 * m}"
                 qb["marks"] = 10
                 qb["or_choice"] = False
                 part_b_pairs.extend([qa, qb])
 
         if len(part_c_raw) >= 2:
             ca, cb = dict(part_c_raw[0]), dict(part_c_raw[1])
-            ca["q_no"] = "Q21 (a)"
+            ca["q_no"] = "18"
             ca["marks"] = 20
             ca["or_choice"] = True
-            cb["q_no"] = "Q21 (b)"
+            cb["q_no"] = "19"
             cb["marks"] = 20
             cb["or_choice"] = False
             part_c_pair.extend([ca, cb])
 
-        if len(part_a_questions) != 10 or len(part_b_pairs) != 10 or len(part_c_pair) != 2:
+        if len(part_a_questions) != 7 or len(part_b_pairs) != 10 or len(part_c_pair) != 2:
             self.last_error = (
-                f"Paper structure validation failed: Part A={len(part_a_questions)}/10, "
+                f"Paper structure validation failed: Part A={len(part_a_questions)}/7, "
                 f"Part B={len(part_b_pairs)}/10, Part C={len(part_c_pair)}/2."
             )
             return None
@@ -293,7 +308,7 @@ class PaperAssemblyEngine:
             "paper_id": paper_id,
             "version": self.paper_version,
             "course_title": "Software Project Management",
-            "course_code": "21CS51",
+            "course_code": "22CS51",
             "set_type": set_type,
             "max_marks": 100,
             "academic_year": "2026-27 (5th Semester)",

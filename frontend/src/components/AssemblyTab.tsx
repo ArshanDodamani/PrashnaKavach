@@ -133,7 +133,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
               </span>
             </div>
             <span className="text-[11px] text-[#64748B]">
-              {currentPaper ? `${currentPaper.historical_reuse_count}/${currentPaper.question_ids?.length || 22} reused (${(currentPaper.question_ids?.length || 22) - currentPaper.historical_reuse_count} fresh)` : 'Enforcing fresh questions'}
+              {currentPaper ? `${currentPaper.historical_reuse_count}/${currentPaper.question_ids?.length || 19} reused (${(currentPaper.question_ids?.length || 19) - currentPaper.historical_reuse_count} fresh)` : 'Enforcing fresh questions'}
             </span>
           </div>
 
@@ -258,7 +258,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
                 Fifth Semester B.E. Degree Examination — December 2026 / January 2027
               </div>
               <div className="text-sm font-bold text-[#465CC8] pt-1">
-                SOFTWARE PROJECT MANAGEMENT (Course Code: 21CS51)
+                SOFTWARE PROJECT MANAGEMENT (Course Code: 22CS51)
               </div>
               <div className="flex items-center justify-between text-xs text-[#192B45] font-semibold pt-3 px-2 border-t border-[#E2E8F0] mt-3">
                 <span>Time: 3 Hours</span>

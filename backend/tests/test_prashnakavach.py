@@ -129,7 +129,7 @@ def test_vtu_3_part_paper_schema_and_disjointness():
     for paper in (set_a, set_b):
         assert len(paper["sections"]) == 3
         part_a, part_b, part_c = paper["sections"]
-        assert part_a["section_code"] == "PART_A" and part_a["total_marks"] == 30 and len(part_a["questions"]) == 10
+        assert part_a["section_code"] == "PART_A" and part_a["total_marks"] == 30 and len(part_a["questions"]) == 7
         assert part_b["section_code"] == "PART_B" and part_b["total_marks"] == 50 and len(part_b["questions"]) == 10
         assert part_c["section_code"] == "PART_C" and part_c["total_marks"] == 20 and len(part_c["questions"]) == 2
         assert sum(s["total_marks"] for s in paper["sections"]) == 100
@@ -148,7 +148,7 @@ def test_per_setter_difficulty_and_co_po_tags():
         assert 1.0 <= item["calibrated_difficulty"] <= 5.0
 
     qg = quality_gate.run_full_quality_check(
-        "Explain critical path method and work breakdown structure.",
+        "Explain security risk management and system survivability in security engineering.",
         module_no=3,
         syllabus_modules=db.get_syllabus(),
         co="CO3",
@@ -162,7 +162,7 @@ def test_per_setter_difficulty_and_co_po_tags():
     from app.main import app
     client = TestClient(app)
     res = client.post("/api/questions/validate", json={
-        "text": "Explain critical path method and work breakdown structure.",
+        "text": "Explain security risk management and system survivability in security engineering.",
         "module_no": 3,
         "marks": 8,
         "setter_id": "SETTER_SHARMA",

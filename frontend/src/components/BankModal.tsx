@@ -161,11 +161,11 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
               className="bg-[#F4F6FA] border border-[#E2E8F0] rounded-lg px-3 py-1.5 text-xs text-[#192B45] outline-none focus:border-[#465CC8]"
             >
               <option value={0}>All Syllabus Modules (M1–M5)</option>
-              <option value={1}>Module 1: Introduction & Evaluation</option>
-              <option value={2}>Module 2: Approaches & Estimation</option>
-              <option value={3}>Module 3: Activity Planning</option>
-              <option value={4}>Module 4: Risk & Resources</option>
-              <option value={5}>Module 5: Monitoring & People</option>
+              <option value={1}>Module 1: Project &amp; Risk Management</option>
+              <option value={2}>Module 2: Planning, Scheduling &amp; COCOMO II</option>
+              <option value={3}>Module 3: Security Engineering &amp; Survivability</option>
+              <option value={4}>Module 4: Software Testing</option>
+              <option value={5}>Module 5: BVA &amp; Equivalence Class Testing</option>
             </select>
             <span className="text-[#64748B] font-mono text-[11px]">
               Showing {filtered.length} of {questions.length} questions

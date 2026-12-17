@@ -257,7 +257,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
                       KLS Gogte Institute of Technology, Belagavi
                     </h4>
                     <p className="text-xs text-[#64748B]">
-                      5th Semester B.E. Degree Examination · Software Project Management (21CS51)
+                      5th Semester B.E. Degree Examination · Software Project Management (22CS51)
                     </p>
                     <p className="text-xs font-mono text-[#465CC8] font-bold">
                       [{unlockedPaper?.set_type || activePaper?.set_type}] · 100 Marks · 3 Hours

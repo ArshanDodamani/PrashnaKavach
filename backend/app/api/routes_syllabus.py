@@ -16,7 +16,7 @@ class RevalidateRequest(BaseModel):
 @router.get("")
 def get_syllabus():
     return {
-        "course_code": "21CS51",
+        "course_code": "22CS51",
         "course_title": "Software Project Management",
         "academic_year": "2026-27 (5th Semester)",
         "syllabus_version": db.syllabus_version,

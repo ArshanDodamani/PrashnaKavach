@@ -1,10 +1,28 @@
-"""Forensic Watermarked PDF Generator matching KLS GIT / VTU Semester End Examination format."""
+"""Forensic Watermarked PDF Generator in KLS GIT bordered table format."""
 
 import io
-import time
+import re
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
+
+
+# Table geometry (letter = 612 x 792 pt, margins = 40 pt -> table width = 532 pt)
+LEFT_X = 40
+RIGHT_X = 572
+COL_QNO_W = 40
+COL_TEXT_W = 362
+COL_L_W = 28
+COL_CO_W = 30
+COL_PO_W = 38
+COL_M_W = 34
+
+X_QNO = LEFT_X
+X_TEXT = X_QNO + COL_QNO_W
+X_L = X_TEXT + COL_TEXT_W
+X_CO = X_L + COL_L_W
+X_PO = X_CO + COL_CO_W
+X_M = X_PO + COL_PO_W
 
 
 def _draw_page_watermark_and_footer(
@@ -19,33 +37,89 @@ def _draw_page_watermark_and_footer(
 ) -> None:
     """Draw diagonal institutional watermark and forensic footer on every page."""
     c.saveState()
-    c.setFont("Helvetica-Bold", 26)
-    c.setFillColor(colors.Color(0.82, 0.82, 0.82, alpha=0.28))
+    c.setFont("Helvetica-Bold", 24)
+    c.setFillColor(colors.Color(0.84, 0.84, 0.84, alpha=0.28))
     c.translate(width / 2, height / 2)
     c.rotate(38)
-    c.drawCentredString(0, 15, college_name.upper())
-    c.setFont("Helvetica-Bold", 18)
-    c.drawCentredString(0, -18, f"PRASHNAKAVACH SECURE - {college_code} | T-40 | {dean_id}")
+    c.drawCentredString(0, 14, college_name.upper())
+    c.setFont("Helvetica-Bold", 16)
+    c.drawCentredString(0, -16, f"PRASHNAKAVACH SECURE - {college_code} | T-40 | {dean_id}")
     c.restoreState()
 
     c.setFont("Helvetica", 7)
     c.setFillColor(colors.HexColor("#64748b"))
-    c.drawString(45, 26, f"Forensic Stamp: {college_code} | {dean_id} | {paper_id}")
-    c.drawRightString(width - 45, 26, f"Page {page_num}")
+    c.drawString(LEFT_X, 24, f"Forensic Stamp: {college_code} | {dean_id} | {paper_id}")
+    c.drawRightString(RIGHT_X, 24, f"Page {page_num}")
 
 
-def _draw_column_headers(c: canvas.Canvas, width: float, y: float) -> None:
-    """Draw right-aligned L CO PO M column headers."""
+def _draw_table_header(c: canvas.Canvas, y: float) -> float:
+    """Draw the bordered table header row: Q. No. | Question | [L] | [CO] | [PO] | [M]."""
+    row_h = 22
+    c.setStrokeColor(colors.HexColor("#334155"))
+    c.setLineWidth(0.8)
+    c.setFillColor(colors.HexColor("#f1f5f9"))
+    c.rect(LEFT_X, y - row_h, RIGHT_X - LEFT_X, row_h, stroke=1, fill=1)
+
+    for vx in (X_TEXT, X_L, X_CO, X_PO, X_M):
+        c.line(vx, y, vx, y - row_h)
+
     c.setFont("Helvetica-Bold", 8.5)
     c.setFillColor(colors.HexColor("#0f172a"))
-    c.drawRightString(width - 135, y, "L")
-    c.drawRightString(width - 105, y, "CO")
-    c.drawRightString(width - 72, y, "PO")
-    c.drawRightString(width - 45, y, "M")
+    c.drawCentredString(X_QNO + COL_QNO_W / 2, y - 14, "Q. No.")
+    c.drawString(X_TEXT + 6, y - 14, "Question")
+    c.drawCentredString(X_L + COL_L_W / 2, y - 14, "[L]")
+    c.drawCentredString(X_CO + COL_CO_W / 2, y - 14, "[CO]")
+    c.drawCentredString(X_PO + COL_PO_W / 2, y - 14, "[PO]")
+    c.drawCentredString(X_M + COL_M_W / 2, y - 14, "[M]")
+    return y - row_h
+
+
+def _draw_banner_row(
+    c: canvas.Canvas,
+    y: float,
+    label: str,
+    fill_hex: str = "#e2e8f0",
+    font_size: float = 9.5,
+    centered: bool = False,
+) -> float:
+    """Draw a full-width bordered section or module banner row."""
+    row_h = 20
+    c.setStrokeColor(colors.HexColor("#334155"))
+    c.setLineWidth(0.8)
+    c.setFillColor(colors.HexColor(fill_hex))
+    c.rect(LEFT_X, y - row_h, RIGHT_X - LEFT_X, row_h, stroke=1, fill=1)
+    c.setFont("Helvetica-Bold", font_size)
+    c.setFillColor(colors.HexColor("#0f172a"))
+    if centered:
+        c.drawCentredString((LEFT_X + RIGHT_X) / 2, y - 13.5, label)
+    else:
+        c.drawString(LEFT_X + 6, y - 13.5, label)
+    return y - row_h
+
+
+def _wrap_question_lines(c: canvas.Canvas, q_text: str) -> list[tuple[str, float]]:
+    """Wrap question text and indent sub-parts (a), b), i), ii)) inside COL_TEXT_W."""
+    sub_parts = re.split(r"\s+(?=(?:[a-d]|i{1,3}|iv)\)\s)", q_text.strip())
+    lines: list[tuple[str, float]] = []
+    for sp_idx, sp in enumerate(sub_parts):
+        indent = 0.0 if sp_idx == 0 else 12.0
+        max_w = COL_TEXT_W - 14 - indent
+        cur = ""
+        for word in sp.split(" "):
+            candidate = f"{cur} {word}".strip()
+            if c.stringWidth(candidate, "Helvetica", 9.0) <= max_w:
+                cur = candidate
+            else:
+                if cur:
+                    lines.append((cur, indent))
+                cur = word
+        if cur:
+            lines.append((cur, indent))
+    return lines or [("", 0.0)]
 
 
 class PaperWatermarker:
-    """Renders official KLS GIT / VTU Semester End Examination PDFs with forensic watermarking."""
+    """Renders official KLS GIT bordered-table exam PDFs with forensic watermarking."""
 
     @staticmethod
     def generate_exam_pdf(
@@ -62,135 +136,109 @@ class PaperWatermarker:
         c.setTitle(f"{paper_id}_{college_code}")
         page_num = 1
 
-        def new_page() -> float:
+        def new_page(with_table_header: bool = True) -> float:
             nonlocal page_num
             c.showPage()
             page_num += 1
             _draw_page_watermark_and_footer(
                 c, width, height, college_code, college_name, dean_id, paper_id, page_num
             )
-            return height - 48
+            top_y = height - 42
+            if with_table_header:
+                return _draw_table_header(c, top_y)
+            return top_y
 
         _draw_page_watermark_and_footer(
             c, width, height, college_code, college_name, dean_id, paper_id, page_num
         )
 
-        # --- Top University / Autonomous Header (matching KLS GIT format) ---
-        y = height - 42
-        c.setFont("Helvetica-Bold", 10)
+        # --- Top University / Autonomous Header ---
+        y = height - 40
+        c.setFont("Helvetica-Bold", 9.5)
         c.setFillColor(colors.black)
-        c.drawString(45, y, "USN :")
-        # 10-cell USN grid
-        box_x = 80
+        c.drawString(LEFT_X, y, "USN :")
+        box_x = LEFT_X + 34
         for _ in range(10):
-            c.rect(box_x, y - 4, 15, 15, stroke=1, fill=0)
-            box_x += 15
+            c.rect(box_x, y - 4, 14, 14, stroke=1, fill=0)
+            box_x += 14
 
-        c.setFont("Helvetica-Bold", 10.5)
+        c.setFont("Helvetica-Bold", 10)
         c.drawRightString(
-            width - 45,
+            RIGHT_X,
             y,
             f"COURSE CODE : {paper_data.get('course_code', '21CS51')}  [{set_type}]",
         )
 
-        y -= 22
-        c.setFont("Helvetica-Bold", 10)
+        y -= 20
+        c.setFont("Helvetica-Bold", 9.5)
         c.drawCentredString(
             width / 2,
             y,
             "FIFTH SEMESTER B.E. Semester End Examination, DECEMBER-JANUARY 2026-27",
         )
 
-        y -= 20
-        c.setFont("Helvetica-Bold", 13.5)
+        y -= 17
+        c.setFont("Helvetica-Bold", 12.5)
         c.drawCentredString(
             width / 2,
             y,
             paper_data.get("course_title", "Software Project Management").upper(),
         )
 
-        y -= 20
-        c.setFont("Helvetica-Bold", 9.5)
-        c.drawString(45, y, "Time: 3 Hours.")
-        c.drawRightString(width - 45, y, f"Maximum Marks : {paper_data.get('max_marks', 100)}")
-
-        y -= 16
+        y -= 17
         c.setFont("Helvetica-Bold", 9)
-        c.drawString(45, y, "Instructions:")
-        y -= 13
+        c.drawString(LEFT_X, y, "Time: 3 Hours.")
+        c.drawRightString(RIGHT_X, y, f"Maximum Marks : {paper_data.get('max_marks', 100)}")
+
+        y -= 14
         c.setFont("Helvetica-Bold", 8.5)
-        c.drawString(70, y, "1. Part A: Answer any FIVE questions and each question carries 6 marks.")
-        y -= 12
-        c.drawString(70, y, "2. Part B: Answer any ONE full question from each module and each question carries 10 marks.")
-        y -= 12
-        c.drawString(70, y, "3. Part C: Answer any ONE full question and each question carries 20 marks.")
+        c.drawString(LEFT_X, y, "Instructions:")
+        y -= 11
+        c.drawString(LEFT_X + 20, y, "1. Part A: Answer any FIVE questions and each question carries 6 marks.")
+        y -= 11
+        c.drawString(LEFT_X + 20, y, "2. Part B: Answer any ONE full question from each module and each question carries 10 marks.")
+        y -= 11
+        c.drawString(LEFT_X + 20, y, "3. Part C: Answer any ONE full question and each question carries 20 marks.")
 
-        y -= 8
-        c.setStrokeColor(colors.HexColor("#94a3b8"))
-        c.setLineWidth(0.7)
-        c.line(45, y, width - 45, y)
-        y -= 18
+        y -= 10
+        y = _draw_table_header(c, y)
 
-        # --- Sections: PART A, PART B, PART C ---
-        for sec_idx, section in enumerate(paper_data.get("sections", [])):
+        # --- Sections: PART A (Page 1), PART B (Page 2+), PART C (New Page) ---
+        section_banners = {
+            "PART_A": "PART A: ANSWER ANY FIVE QUESTIONS (6 Marks each = 30 Marks)",
+            "PART_B": "PART B: ANSWER ANY ONE FULL QUESTION FROM EACH MODULE (10 Marks each = 50 Marks)",
+            "PART_C": "PART C: ANSWER ANY ONE FULL QUESTION (20 Marks)",
+        }
+
+        for section in paper_data.get("sections", []):
             section_code = section.get("section_code", "")
-            short_title = {
-                "PART_A": "PART A",
-                "PART_B": "PART B",
-                "PART_C": "PART C",
-            }.get(section_code, section.get("title", "SECTION"))
+            banner = section_banners.get(section_code, section.get("title", "SECTION").upper())
+            sec_questions = section.get("questions", [])
+            first_q_h = (
+                max(24, len(_wrap_question_lines(c, sec_questions[0].get("text", ""))) * 12.5 + 10)
+                if sec_questions
+                else 40
+            )
+            extra_mod_h = 20 if section_code == "PART_B" else 0
 
-            if sec_idx > 0:
-                y = new_page()
-            elif y < 120:
-                y = new_page()
+            if y - 20 - extra_mod_h - first_q_h < 46:
+                y = new_page(with_table_header=True)
 
-            c.setFont("Helvetica-Bold", 15)
-            c.setFillColor(colors.HexColor("#0f172a"))
-            c.drawCentredString(width / 2, y, short_title)
-            y -= 18
-
-            c.setFont("Helvetica-Bold", 8.5)
-            instr_text = f"Instructions: {section.get('instructions', '')}"
-            max_instr_width = width - 205
-            instr_lines = []
-            cur = ""
-            for word in instr_text.split(" "):
-                candidate = f"{cur} {word}".strip()
-                if c.stringWidth(candidate, "Helvetica-Bold", 8.5) <= max_instr_width:
-                    cur = candidate
-                else:
-                    if cur:
-                        instr_lines.append(cur)
-                    cur = word
-            if cur:
-                instr_lines.append(cur)
-
-            for idx, iline in enumerate(instr_lines):
-                c.drawString(45, y, iline)
-                if idx == 0:
-                    _draw_column_headers(c, width, y)
-                y -= 12
-            y -= 4
+            y = _draw_banner_row(c, y, banner, fill_hex="#e2e8f0", font_size=9.5)
 
             last_module = None
-            for q in section.get("questions", []):
-                if y < 90:
-                    y = new_page()
+            for q in sec_questions:
+                lines = _wrap_question_lines(c, q.get("text", ""))
+                row_h = max(24, len(lines) * 12.5 + 10)
 
                 mod_no = q.get("module_no")
                 if section_code == "PART_B" and mod_no and mod_no != last_module:
-                    if last_module is not None:
-                        y -= 4
-                    c.setFont("Helvetica-Bold", 10)
-                    c.setFillColor(colors.HexColor("#0f172a"))
-                    c.drawCentredString(width / 2, y, f"MODULE {mod_no}")
-                    if last_module is not None:
-                        _draw_column_headers(c, width, y)
-                    y -= 15
+                    if y - 20 - row_h < 46:
+                        y = new_page(with_table_header=True)
+                    y = _draw_banner_row(c, y, f"MODULE {mod_no}", fill_hex="#f8fafc", font_size=9, centered=True)
                     last_module = mod_no
 
-                q_num = q.get("q_no", "")
+                q_num = f"{q.get('q_no', '')}."
                 q_text = q.get("text", "")
                 marks = q.get("marks", 0)
                 co = str(q.get("co", "CO1")).replace("CO", "")
@@ -198,44 +246,51 @@ class PaperWatermarker:
                 po_list = q.get("po_tags") or [1, 2]
                 po_str = ",".join(str(p).replace("PO", "") for p in po_list[:3])
 
-                c.setFont("Helvetica-Bold", 9.5)
+                if y - row_h < 46:
+                    y = new_page(with_table_header=True)
+
+                # Draw bordered row + vertical column dividers
+                c.setStrokeColor(colors.HexColor("#334155"))
+                c.setLineWidth(0.7)
+                c.rect(LEFT_X, y - row_h, RIGHT_X - LEFT_X, row_h, stroke=1, fill=0)
+                for vx in (X_TEXT, X_L, X_CO, X_PO, X_M):
+                    c.line(vx, y, vx, y - row_h)
+
+                # Q. No.
+                c.setFont("Helvetica-Bold", 9)
                 c.setFillColor(colors.HexColor("#0f172a"))
-                c.drawString(45, y, f"{q_num}.")
-                label_width = c.stringWidth(f"{q_num}.", "Helvetica-Bold", 9.5)
-                text_x = max(86, 45 + label_width + 8)
+                c.drawCentredString(X_QNO + COL_QNO_W / 2, y - 14, q_num)
 
-                c.setFont("Helvetica", 9.5)
+                # Question text lines
+                c.setFont("Helvetica", 9)
                 c.setFillColor(colors.black)
-                line = ""
-                for w in q_text.split(" "):
-                    if len(line + " " + w) > 76:
-                        if y < 60:
-                            y = new_page()
-                        c.drawString(text_x, y, line)
-                        y -= 13
-                        line = w
-                    else:
-                        line = f"{line} {w}" if line else w
-                if line:
-                    c.drawString(text_x, y, line)
-                    y -= 13
+                text_y = y - 13
+                for line_str, indent in lines:
+                    c.drawString(X_TEXT + 6 + indent, text_y, line_str)
+                    text_y -= 12.5
 
-                # Right-aligned [L] [CO] [PO] [M] bracketed columns under question
+                # [L], [CO], [PO], [M] columns
                 c.setFont("Helvetica-Bold", 8.5)
                 c.setFillColor(colors.HexColor("#1e293b"))
-                c.drawRightString(width - 132, y, f"[{bloom}]")
-                c.drawRightString(width - 102, y, f"[{co}]")
-                c.drawRightString(width - 68, y, f"[{po_str}]")
-                c.drawRightString(width - 45, y, f"[{marks}]")
-                y -= 16
+                c.drawCentredString(X_L + COL_L_W / 2, y - 14, bloom)
+                c.drawCentredString(X_CO + COL_CO_W / 2, y - 14, co)
+                c.drawCentredString(X_PO + COL_PO_W / 2, y - 14, po_str)
+                c.drawCentredString(X_M + COL_M_W / 2, y - 14, f"{marks} M")
+
+                y -= row_h
 
                 if q.get("or_choice"):
-                    if y < 60:
-                        y = new_page()
-                    c.setFont("Helvetica-Bold", 9.5)
+                    if y < 64:
+                        y = new_page(with_table_header=True)
+                    or_h = 16
+                    c.setStrokeColor(colors.HexColor("#334155"))
+                    c.setLineWidth(0.7)
+                    c.setFillColor(colors.HexColor("#f8fafc"))
+                    c.rect(LEFT_X, y - or_h, RIGHT_X - LEFT_X, or_h, stroke=1, fill=1)
+                    c.setFont("Helvetica-Bold", 8.5)
                     c.setFillColor(colors.HexColor("#0f172a"))
-                    c.drawCentredString(width / 2, y, "OR")
-                    y -= 15
+                    c.drawCentredString(width / 2, y - 11.5, "OR")
+                    y -= or_h
 
         c.save()
         buffer.seek(0)

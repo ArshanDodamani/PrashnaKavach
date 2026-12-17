@@ -145,13 +145,18 @@ class DedupEngine:
         thresh = self.cluster_threshold if threshold is None else threshold
         results = [dict(q) for q in question_bank]
 
-        by_module: dict[int, list[int]] = defaultdict(list)
+        by_scope: dict[tuple[str, int, int, str, int], list[int]] = defaultdict(list)
         for idx, q in enumerate(results):
+            dept = str(q.get("department", "DEFAULT"))
+            scheme = int(q.get("scheme_year", 2022))
+            sem = int(q.get("semester", 5))
+            code = str(q.get("course_code", "DEFAULT"))
             mod = int(q.get("module_no", 1))
-            by_module[mod].append(idx)
+            by_scope[(dept, scheme, sem, code, mod)].append(idx)
 
-        for mod in sorted(by_module.keys()):
-            indices = by_module[mod]
+        for scope_key in sorted(by_scope.keys()):
+            _, _, _, _, mod = scope_key
+            indices = by_scope[scope_key]
             texts = [str(results[i].get("text", "")) for i in indices]
             sim_matrix = self._compute_similarity_matrix(texts)
 
@@ -190,9 +195,14 @@ class DedupEngine:
         existing_bank: list[dict[str, Any]],
         cluster_threshold: float | None = None,
         duplicate_threshold: float | None = None,
+        department: str | None = None,
+        scheme_year: int | None = None,
+        semester: int | None = None,
+        course_code: str | None = None,
     ) -> DuplicateCheckResult:
         """
-        Check a candidate question against existing questions in the same module.
+        Check a candidate question against existing questions in the same module
+        (and matching department/scheme/semester/course_code when provided).
 
         Returns:
         {
@@ -207,7 +217,13 @@ class DedupEngine:
         d_thresh = self.duplicate_threshold if duplicate_threshold is None else duplicate_threshold
 
         same_module = [
-            q for q in existing_bank if int(q.get("module_no", -1)) == int(module_no)
+            q
+            for q in existing_bank
+            if int(q.get("module_no", -1)) == int(module_no)
+            and (department is None or str(q.get("department", department)) == department)
+            and (scheme_year is None or int(q.get("scheme_year", scheme_year)) == int(scheme_year))
+            and (semester is None or int(q.get("semester", semester)) == int(semester))
+            and (course_code is None or str(q.get("course_code", course_code)) == course_code)
         ]
         if not same_module or not (new_question or "").strip():
             return {

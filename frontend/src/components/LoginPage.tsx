@@ -43,10 +43,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       badge: 'Academic Setter',
       description: 'Authorized to author questions, execute the NLP Quality Gate, and verify Bloom taxonomy and Course Outcome mappings.',
       permissions: [
-        'Question Authoring & Syllabus Alignment',
-        'Automated Spell & Grammar Quality Gate',
-        'Bloom’s Taxonomy (L1–L6) Cognitive Classifier',
-        'SBERT Cosine Paraphrase & Duplicate Filter'
+        'Manual Question Authoring & Quality Gate',
+        'OCR Scan & Batch Question Ingestion',
+        'Bloom’s Taxonomy (L1–L6) & CO/PO Mapping',
+        'Cosine Paraphrase & Duplicate Detection'
       ]
     },
     {
@@ -127,6 +127,45 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
               Autonomous constraint optimization, NLP quality gates, envelope encryption, and verifiable Shamir threshold release for university examinations.
             </p>
+          </div>
+        </div>
+
+        {/* Clear 3-Step Role & Data Flow Summary */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 shadow-subtle">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] font-mono font-bold flex items-center justify-center shrink-0">
+                1
+              </span>
+              <div>
+                <p className="font-semibold text-[#192B45]">Faculty Setter → Question Bank</p>
+                <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                  Authors or OCR-scans questions, passes NLP Quality Gate &amp; Dedup, and seals into AES-256-GCM bank.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-[#EEF2FF] border border-[#C7D2FE] text-[#465CC8] font-mono font-bold flex items-center justify-center shrink-0">
+                2
+              </span>
+              <div>
+                <p className="font-semibold text-[#192B45]">Exam Controller → Paper Assembly</p>
+                <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                  Runs CP-SAT solver to generate Set A &amp; Set B, oversees the PoC data pipeline, and audits SHA-256 logs.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#192B45] font-mono font-bold flex items-center justify-center shrink-0">
+                3
+              </span>
+              <div>
+                <p className="font-semibold text-[#192B45]">Exam Dean → T-40 Release</p>
+                <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                  Unlocks sealed paper at T-40 via Shamir 2-of-3 + TOTP MFA and prints center-watermarked PDFs.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -214,13 +253,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
 
                   {/* Action Button */}
-                  <div className="pt-4 border-t border-[#F1F5F9] space-y-2">
+                  <div className="pt-4 border-t border-[#F1F5F9] space-y-2.5">
                     <button
                       onClick={() => handleRoleLogin(r.email, r.defaultPassword)}
                       disabled={loading !== null}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] active:bg-[#304299] text-white font-medium text-xs transition shadow-subtle disabled:opacity-50"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] active:bg-[#304299] text-white font-semibold text-xs transition shadow-subtle disabled:opacity-50"
                     >
-                      <span>{isLoggingIn ? 'Authenticating...' : `Sign in as ${r.title.split('/')[0].trim()}`}</span>
+                      <span>{isLoggingIn ? 'Authenticating...' : `Enter ${r.title.split('/')[0].trim()} Portal`}</span>
                       {!isLoggingIn && <ArrowRight className="w-3.5 h-3.5" />}
                     </button>
                     <span className="block text-center text-[11px] text-[#94A3B8] font-mono truncate">

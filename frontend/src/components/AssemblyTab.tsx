@@ -1,34 +1,63 @@
-import React, { useState } from 'react'
-import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers, Sparkles } from 'lucide-react'
-import { Paper } from '../types'
+import React, { useEffect, useState } from 'react'
+import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers } from 'lucide-react'
+import { CourseOffering, CourseScope, Paper, Question } from '../types'
 import { api } from '../api'
+import { PipelineFlowchart } from './PipelineFlowchart'
+import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
 
 interface AssemblyTabProps {
   papers: Paper[]
   onPapersGenerated: (setA: Paper, setB: Paper) => void
+  onPapersRefresh?: () => void
 }
 
-export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenerated }) => {
+export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenerated, onPapersRefresh }) => {
   const [loading, setLoading] = useState(false)
+  const [batchLoading, setBatchLoading] = useState(false)
+  const [batchSummary, setBatchSummary] = useState<string | null>(null)
   const [selectedSet, setSelectedSet] = useState<'SET A' | 'SET B'>('SET A')
+  const [scope, setScope] = useState<CourseScope>(DEFAULT_COURSE_OPTIONS[0])
+  const [offerings, setOfferings] = useState<CourseOffering[]>([])
+  const [scopeQuestions, setScopeQuestions] = useState<Question[]>([])
+  const [showPoolPreview, setShowPoolPreview] = useState(false)
   const [metrics, setMetrics] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
-  const [checkerInput, setCheckerInput] = useState('')
-  const [checkerResult, setCheckerResult] = useState<any>(null)
-  const [checkerLoading, setCheckerLoading] = useState(false)
-  const [checkerError, setCheckerError] = useState<string | null>(null)
 
-  const setA = [...papers].reverse().find(p => p.set_type === 'SET A') || null
-  const setB = [...papers].reverse().find(p => p.set_type === 'SET B') || null
+  const refreshOfferings = async () => {
+    try {
+      const res = await api.getOfferings()
+      if (Array.isArray(res?.offerings)) setOfferings(res.offerings)
+    } catch {
+      // Keep fallback options if offline
+    }
+  }
+
+  useEffect(() => {
+    refreshOfferings()
+  }, [papers.length])
+
+  useEffect(() => {
+    api.getQuestions(true, scope)
+      .then((res) => setScopeQuestions(res?.questions || []))
+      .catch(() => setScopeQuestions([]))
+  }, [scope.department, scope.scheme_year, scope.semester, scope.course_code])
+
+  const scopedPapers = papers.filter(
+    (p) => !p.course_code || p.course_code === scope.course_code
+  )
+  const setA = [...scopedPapers].reverse().find(p => p.set_type === 'SET A') || null
+  const setB = [...scopedPapers].reverse().find(p => p.set_type === 'SET B') || null
   const currentPaper = selectedSet === 'SET A' ? setA : setB
 
   const handleGenerate = async () => {
     setLoading(true)
     setError(null)
+    setBatchSummary(null)
     try {
-      const res = await api.generatePapers(0.20)
+      const res = await api.generatePapers(0.20, scope)
       setMetrics(res.solver_metrics)
       onPapersGenerated(res.set_a, res.set_b)
+      refreshOfferings()
     } catch (err: any) {
       setError(err.message || 'Generation failed')
     } finally {
@@ -36,30 +65,20 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
     }
   }
 
-  const handleLoadCurrentToChecker = () => {
-    if (!currentPaper) return
-    const allQs = currentPaper.sections.flatMap(s => s.questions)
-    setCheckerInput(JSON.stringify(allQs.map(q => ({
-      module_no: q.module_no,
-      bloom: q.bloom,
-      concept_cluster_id: q.concept_cluster_id,
-      text: q.text
-    })), null, 2))
-    setCheckerError(null)
-  }
-
-  const handleRunChecker = async () => {
-    setCheckerLoading(true)
-    setCheckerError(null)
+  const handleBatchGenerate = async () => {
+    setBatchLoading(true)
+    setError(null)
+    setBatchSummary(null)
     try {
-      const parsed = JSON.parse(checkerInput)
-      if (!Array.isArray(parsed)) throw new Error('Input must be a JSON array of question objects.')
-      const res = await api.runCheckerMode(parsed)
-      setCheckerResult(res)
+      const res = await api.batchGeneratePapers({ max_historical_reuse: 0.20 })
+      const okCount = res.results.filter((r: any) => r.status === 'generated').length
+      setBatchSummary(`Batch generated Set A & Set B for ${okCount}/${res.processed} ready subjects.`)
+      refreshOfferings()
+      onPapersRefresh?.()
     } catch (err: any) {
-      setCheckerError(err.message || 'Invalid JSON or audit failed')
+      setError(err.message || 'Batch generation failed')
     } finally {
-      setCheckerLoading(false)
+      setBatchLoading(false)
     }
   }
 
@@ -68,9 +87,9 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
   const sharedCount = [...setAConcepts].filter(c => setBConcepts.has(c)).length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* CP-SAT Engine Controls & Metrics */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-6">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-7 shadow-subtle space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#F1F5F9]">
           <div>
             <div className="flex items-center gap-2">
@@ -86,14 +105,120 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
             </p>
           </div>
 
-          <button
-            onClick={handleGenerate}
-            disabled={loading}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] active:bg-[#304299] text-white font-medium text-xs transition shadow-subtle disabled:opacity-50 shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{loading ? 'Solving Constraints...' : 'Generate Set A & Emergency Set B'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              onClick={handleBatchGenerate}
+              disabled={batchLoading || loading}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#192B45] font-medium text-xs transition disabled:opacity-50"
+            >
+              <Layers className={`w-3.5 h-3.5 text-[#465CC8] ${batchLoading ? 'animate-pulse' : ''}`} />
+              <span>{batchLoading ? 'Batch Solving...' : 'Batch Generate All Ready'}</span>
+            </button>
+            <button
+              onClick={handleGenerate}
+              disabled={loading || batchLoading}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] active:bg-[#304299] text-white font-medium text-xs transition shadow-subtle disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{loading ? 'Solving...' : `Generate ${scope.course_code}`}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Multi-Department / Scheme / Semester / Subject Selector */}
+        <SubjectScopeSelector
+          value={scope}
+          onChange={setScope}
+          options={offerings.length > 0 ? offerings : DEFAULT_COURSE_OPTIONS}
+        />
+
+        {/* Compact Subject Readiness Strip */}
+        {offerings.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold text-[#64748B] mr-1">
+              Bank Readiness:
+            </span>
+            {offerings.map((off) => {
+              const isSelected =
+                off.course_code === scope.course_code &&
+                off.scheme_year === scope.scheme_year
+              return (
+                <button
+                  key={`${off.department}-${off.scheme_year}-${off.course_code}`}
+                  type="button"
+                  onClick={() => setScope(off)}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition ${
+                    isSelected
+                      ? 'bg-[#EEF2FF] border-[#465CC8] text-[#192B45] font-semibold'
+                      : 'bg-white border-[#E2E8F0] hover:border-[#CBD5E1] text-[#64748B]'
+                  }`}
+                >
+                  <span className="font-mono font-bold text-[#192B45]">
+                    {off.course_code}
+                  </span>
+                  <span className="text-[11px]">
+                    ({off.department} · {off.scheme_year})
+                  </span>
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${
+                    off.ready_for_assembly
+                      ? 'bg-[#E6F5F3] text-[#168477]'
+                      : 'bg-[#FDF6EC] text-[#D99532]'
+                  }`}>
+                    {off.ready_for_assembly ? 'Ready' : `${off.question_count} Qs`}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {batchSummary && (
+          <div className="p-3.5 bg-[#E6F5F3] border border-[#A7DCD6] rounded-lg text-xs text-[#168477] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{batchSummary}</span>
+          </div>
+        )}
+
+        {/* Scoped Question Pool Preview */}
+        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <span className="font-semibold text-[#192B45]">
+                {scope.course_code} · {scope.course_title || 'Selected Subject'}
+              </span>
+              <span className="text-[#64748B] ml-2">
+                ({scope.department} · {scope.scheme_year} Scheme · Sem {scope.semester} — <strong>{scopeQuestions.length}</strong> questions in pool)
+              </span>
+            </div>
+            {scopeQuestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowPoolPreview((v) => !v)}
+                className="px-3 py-1 rounded-md bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] text-xs font-medium text-[#465CC8] transition"
+              >
+                {showPoolPreview ? 'Hide Questions' : `View ${scopeQuestions.length} Questions`}
+              </button>
+            )}
+          </div>
+
+          {showPoolPreview && scopeQuestions.length > 0 && (
+            <div className="bg-white border border-[#E2E8F0] rounded-lg divide-y divide-[#F1F5F9] max-h-64 overflow-y-auto">
+              {scopeQuestions.slice(0, 20).map((q) => (
+                <div key={q.id} className="px-3.5 py-2.5 text-xs flex items-start justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2 font-mono text-[11px] text-[#64748B]">
+                      <span className="font-bold text-[#192B45]">{q.id}</span>
+                      <span>M{q.module_no}</span>
+                      <span>{q.marks}M</span>
+                      <span className="text-[#465CC8]">{q.bloom}</span>
+                      <span>{q.co}</span>
+                    </div>
+                    <p className="text-[#192B45] leading-relaxed">{q.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {error && (
@@ -357,92 +482,8 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
         </div>
       )}
 
-      {/* Institution Checker Mode Panel */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3">
-          <div>
-            <h3 className="text-sm font-bold text-[#192B45]">
-              Institution Checker Mode (Draft Paper Audit)
-            </h3>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Paste a JSON array of draft questions to verify Module 1–5 coverage, Bloom distribution, and duplicate concepts.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {currentPaper && (
-              <button
-                onClick={handleLoadCurrentToChecker}
-                className="px-3 py-1.5 rounded-lg bg-[#F4F6FA] hover:bg-[#E2E8F0] text-xs font-medium text-[#192B45] transition"
-              >
-                Load {selectedSet} Questions
-              </button>
-            )}
-            <button
-              onClick={handleRunChecker}
-              disabled={checkerLoading || !checkerInput.trim()}
-              className="px-4 py-1.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-xs font-medium transition disabled:opacity-50"
-            >
-              {checkerLoading ? 'Auditing...' : 'Run Paper Audit'}
-            </button>
-          </div>
-        </div>
-
-        <textarea
-          rows={4}
-          value={checkerInput}
-          onChange={(e) => setCheckerInput(e.target.value)}
-          placeholder='[{"module_no": 1, "bloom": "L2", "concept_cluster_id": "C1"}, ...]'
-          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg p-3 text-xs font-mono text-[#192B45] outline-none"
-        />
-
-        {checkerError && (
-          <div className="p-3 bg-[#FDF2F2] border border-[#F5C2C2] rounded-lg text-xs text-[#C44747]">
-            {checkerError}
-          </div>
-        )}
-
-        {checkerResult && (
-          <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#192B45]">
-                Audit Result ({checkerResult.total_questions} Questions)
-              </span>
-              <span className={`px-2.5 py-0.5 rounded-full font-semibold ${
-                checkerResult.passed_vtu_audit
-                  ? 'bg-[#E6F5F3] text-[#168477] border border-[#A7DCD6]'
-                  : 'bg-[#FDF2F2] text-[#C44747] border border-[#F5C2C2]'
-              }`}>
-                {checkerResult.passed_vtu_audit ? 'PASSED AUDIT' : 'AUDIT FAILED'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-[11px]">
-              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
-                <span className="text-[#64748B] block mb-1">Modules Covered (M1–M5)</span>
-                <span className="font-semibold text-[#192B45]">
-                  {checkerResult.all_modules_covered ? 'All 5 Modules Covered' : 'Missing Modules'}
-                </span>
-                <div className="text-[10px] text-[#64748B] mt-1">
-                  {JSON.stringify(checkerResult.module_distribution)}
-                </div>
-              </div>
-              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
-                <span className="text-[#64748B] block mb-1">Bloom Distribution</span>
-                <div className="font-semibold text-[#465CC8]">
-                  {JSON.stringify(checkerResult.bloom_distribution)}
-                </div>
-              </div>
-              <div className="bg-white p-2.5 rounded border border-[#E2E8F0]">
-                <span className="text-[#64748B] block mb-1">Repeated Concepts</span>
-                <span className={`font-semibold ${checkerResult.has_repeated_concepts ? 'text-[#C44747]' : 'text-[#168477]'}`}>
-                  {checkerResult.has_repeated_concepts
-                    ? checkerResult.repeated_concepts.join(', ')
-                    : '0 Repeated Concepts'}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Proof of Concept: Data Provenance Flowchart & Audit Preservation Tree */}
+      <PipelineFlowchart currentPaper={currentPaper} />
     </div>
   )
 }

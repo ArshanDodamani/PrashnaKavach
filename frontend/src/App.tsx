@@ -12,11 +12,24 @@ import { api } from './api'
 import { User, Paper, ExamState } from './types'
 import { ShieldAlert, ArrowRight, Shield } from 'lucide-react'
 
+const ROLE_TABS: Record<User['role'], string[]> = {
+  SETTER: ['authoring', 'ocr_ingest'],
+  CONTROLLER: ['assembly', 'emergency', 'audit'],
+  DEAN: ['release', 'audit'],
+}
+
+function getDefaultTabForRole(role?: User['role']): string {
+  if (role === 'SETTER') return 'authoring'
+  if (role === 'DEAN') return 'release'
+  return 'assembly'
+}
+
 export function App() {
-  const [currentUser, setCurrentUser] = useState<User | null>(api.getStoredUser())
+  const initialUser = api.getStoredUser()
+  const [currentUser, setCurrentUser] = useState<User | null>(initialUser)
   const [papers, setPapers] = useState<Paper[]>([])
   const [examState, setExamState] = useState<ExamState | null>(null)
-  const [activeTab, setActiveTab] = useState<string>('assembly')
+  const [activeTab, setActiveTab] = useState<string>(getDefaultTabForRole(initialUser?.role))
   const [bankModalOpen, setBankModalOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -55,13 +68,7 @@ export function App() {
   // Auto-set initial tab based on role
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user)
-    if (user.role === 'SETTER') {
-      setActiveTab('authoring')
-    } else if (user.role === 'DEAN') {
-      setActiveTab('release')
-    } else {
-      setActiveTab('assembly')
-    }
+    setActiveTab(getDefaultTabForRole(user.role))
     handleStateRefresh()
   }
 
@@ -71,7 +78,12 @@ export function App() {
   }
 
   const handlePapersGenerated = (setA: Paper, setB: Paper) => {
-    setPapers([setA, setB])
+    setPapers(prev => {
+      const filtered = prev.filter(
+        p => !(p.course_code === setA.course_code && (p.set_type === 'SET A' || p.set_type === 'SET B'))
+      )
+      return [...filtered, setA, setB]
+    })
     api.getReleaseStatus().then(r => {
       if (r?.exam_state) setExamState(r.exam_state)
     })
@@ -96,18 +108,11 @@ export function App() {
 
   const activePaper = papers.find(p => p.set_type === examState?.active_released_set) || papers[0] || null
 
-  // Check RBAC permissions for current tab
-  const tabPermissions: Record<string, string[]> = {
-    assembly: ['CONTROLLER'],
-    authoring: ['SETTER', 'CONTROLLER'],
-    ocr_ingest: ['CONTROLLER'],
-    release: ['DEAN', 'CONTROLLER'],
-    emergency: ['CONTROLLER'],
-    audit: ['CONTROLLER', 'SETTER', 'DEAN']
-  }
-
-  const allowedRoles = tabPermissions[activeTab] || ['CONTROLLER']
-  const isAuthorized = allowedRoles.includes(currentUser.role)
+  const allowedTabs = ROLE_TABS[currentUser.role] || ['assembly']
+  const effectiveTab = allowedTabs.includes(activeTab)
+    ? activeTab
+    : getDefaultTabForRole(currentUser.role)
+  const isAuthorized = allowedTabs.includes(effectiveTab)
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-[#192B45] flex flex-col font-sans">
@@ -115,14 +120,13 @@ export function App() {
         currentUser={currentUser}
         examState={examState}
         onOpenBankModal={() => setBankModalOpen(true)}
-        activeTab={activeTab}
+        activeTab={effectiveTab}
         setActiveTab={setActiveTab}
         onSwitchRole={handleLogout}
         onLogout={handleLogout}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
-        {/* If user navigates to a tab outside their role, show Role Access Notice */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
         {!isAuthorized ? (
           <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center max-w-lg mx-auto my-12 space-y-4 shadow-subtle">
             <div className="w-12 h-12 rounded-xl bg-[#FDF6EC] border border-[#F5D6A5] flex items-center justify-center mx-auto text-[#D99532]">
@@ -131,41 +135,34 @@ export function App() {
             <div>
               <h2 className="text-base font-bold text-[#192B45]">Role Clearance Restricted</h2>
               <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
-                This operation is reserved for <strong>{allowedRoles.join(' / ')}</strong>. You are currently authenticated as <strong>{currentUser.name}</strong> ({currentUser.role}).
+                This section is not part of the <strong>{currentUser.role}</strong> role.
               </p>
             </div>
             <div className="pt-2 flex justify-center gap-3">
               <button
-                onClick={() => {
-                  if (currentUser.role === 'SETTER') setActiveTab('authoring')
-                  else if (currentUser.role === 'DEAN') setActiveTab('release')
-                  else setActiveTab('assembly')
-                }}
-                className="px-4 py-2 rounded-lg bg-[#F4F6FA] hover:bg-[#E2E8F0] text-xs font-medium text-[#192B45] transition"
+                onClick={() => setActiveTab(getDefaultTabForRole(currentUser.role))}
+                className="px-4 py-2 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-xs text-white font-medium transition shadow-subtle"
               >
-                Return to My Role Portal
-              </button>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-xs text-white font-medium transition flex items-center gap-1.5 shadow-subtle"
-              >
-                <span>Switch to Authorized Role</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                Return to My Portal
               </button>
             </div>
           </div>
         ) : (
           <>
-            {activeTab === 'assembly' && (
-              <AssemblyTab papers={papers} onPapersGenerated={handlePapersGenerated} />
+            {effectiveTab === 'assembly' && (
+              <AssemblyTab
+                papers={papers}
+                onPapersGenerated={handlePapersGenerated}
+                onPapersRefresh={handleStateRefresh}
+              />
             )}
-            {activeTab === 'authoring' && (
+            {effectiveTab === 'authoring' && (
               <AuthoringTab currentUser={currentUser} onQuestionAdded={handleStateRefresh} />
             )}
-            {activeTab === 'ocr_ingest' && (
-              <OcrUploadTab onQuestionsConfirmed={handleStateRefresh} />
+            {effectiveTab === 'ocr_ingest' && (
+              <OcrUploadTab currentUser={currentUser} onQuestionsConfirmed={handleStateRefresh} />
             )}
-            {activeTab === 'release' && (
+            {effectiveTab === 'release' && (
               <ReleaseTab
                 currentUser={currentUser}
                 examState={examState}
@@ -173,14 +170,14 @@ export function App() {
                 onStateRefresh={handleStateRefresh}
               />
             )}
-            {activeTab === 'emergency' && (
+            {effectiveTab === 'emergency' && (
               <EmergencyTab
                 examState={examState}
                 papers={papers}
                 onStateRefresh={handleStateRefresh}
               />
             )}
-            {activeTab === 'audit' && (
+            {effectiveTab === 'audit' && (
               <AuditTab />
             )}
           </>

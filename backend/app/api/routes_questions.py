@@ -15,6 +15,10 @@ class ValidationRequest(BaseModel):
     setter_id: str = "SETTER_SHARMA"
     co: Optional[str] = None
     po_tags: Optional[List[str]] = None
+    department: str = "CSE"
+    scheme_year: int = 2022
+    semester: int = 5
+    course_code: str = "22CS51"
 
 class IngestQuestionRequest(BaseModel):
     text: str
@@ -24,10 +28,26 @@ class IngestQuestionRequest(BaseModel):
     bloom: str
     setter_id: str
     po_tags: List[str] = []
+    department: str = "CSE"
+    scheme_year: int = 2022
+    semester: int = 5
+    course_code: str = "22CS51"
 
 @router.get("")
-def get_questions(decrypt: bool = Query(True, description="Toggle between decrypted plaintext and raw encrypted ciphertext")):
-    questions = db.get_questions(decrypt_for_display=decrypt)
+def get_questions(
+    decrypt: bool = Query(True, description="Toggle between decrypted plaintext and raw encrypted ciphertext"),
+    department: Optional[str] = Query(None),
+    scheme_year: Optional[int] = Query(None),
+    semester: Optional[int] = Query(None),
+    course_code: Optional[str] = Query(None),
+):
+    questions = db.get_questions(
+        decrypt_for_display=decrypt,
+        department=department,
+        scheme_year=scheme_year,
+        semester=semester,
+        course_code=course_code,
+    )
     return {
         "total": len(questions),
         "is_decrypted_view": decrypt,
@@ -43,7 +63,13 @@ def validate_question(req: ValidationRequest):
     3. Bloom's cognitive taxonomy classification
     4. Semantic Paraphrase Deduplication check against the bank
     """
-    raw_bank = db.get_questions(decrypt_for_display=True)
+    raw_bank = db.get_questions(
+        decrypt_for_display=True,
+        department=req.department,
+        scheme_year=req.scheme_year,
+        semester=req.semester,
+        course_code=req.course_code,
+    )
     
     # 1. Quality gate & Bloom / CO / PO (Stage 02 Quality_gate + Stage 03 Dedup)
     qg_result = quality_gate.run_full_quality_check(

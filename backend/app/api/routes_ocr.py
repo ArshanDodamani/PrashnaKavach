@@ -74,6 +74,11 @@ def _validate_confirm_row(raw: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(po_tags, list):
         raise ValueError("'po_tags' must be a list of strings.")
 
+    department = str(raw.get("department") or "CSE").strip().upper()
+    scheme_year = int(raw.get("scheme_year") or 2022)
+    semester = int(raw.get("semester") or 5)
+    course_code = str(raw.get("course_code") or "22CS51").strip().upper()
+
     return {
         "text": text.strip(),
         "module_no": module_no,
@@ -82,11 +87,15 @@ def _validate_confirm_row(raw: Dict[str, Any]) -> Dict[str, Any]:
         "bloom": bloom.strip().upper(),
         "setter_id": setter_id.strip(),
         "po_tags": [str(tag).strip() for tag in po_tags if str(tag).strip()],
+        "department": department,
+        "scheme_year": scheme_year,
+        "semester": semester,
+        "course_code": course_code,
     }
 
 
 @router.get("/health")
-def ocr_health(user: dict = Depends(require_role("CONTROLLER"))):
+def ocr_health(user: dict = Depends(require_role("SETTER", "CONTROLLER"))):
     """Check whether the local Python 3.11 OCR sidecar is reachable."""
     _ = user
     ocr_url = _get_ocr_url()
@@ -115,7 +124,7 @@ async def ocr_extract(
     file: UploadFile = File(...),
     default_setter_id: Optional[str] = Form(None),
     use_vl: bool = Form(False),
-    user: dict = Depends(require_role("CONTROLLER")),
+    user: dict = Depends(require_role("SETTER", "CONTROLLER")),
 ):
     """Forward scanned exam paper bytes in memory to the local OCR sidecar (no DB writes)."""
     _ = user
@@ -170,7 +179,7 @@ async def ocr_extract(
 @router.post("/confirm")
 def ocr_confirm(
     req: OcrConfirmRequest,
-    user: dict = Depends(require_role("CONTROLLER")),
+    user: dict = Depends(require_role("SETTER", "CONTROLLER")),
 ):
     """Validate and save Controller-approved OCR questions row-by-row via db.add_question()."""
     _ = user

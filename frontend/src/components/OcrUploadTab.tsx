@@ -15,12 +15,16 @@ import {
 } from 'lucide-react'
 import { api } from '../api'
 import {
+  CourseScope,
   OcrConfirmResponse,
   OcrDraftQuestion,
   OcrHealthResponse,
+  User,
 } from '../types'
+import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
 
 interface OcrUploadTabProps {
+  currentUser?: User | null
   onQuestionsConfirmed: () => void
 }
 
@@ -103,13 +107,17 @@ function confidenceBadge(conf: number | null) {
 }
 
 export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
+  currentUser,
   onQuestionsConfirmed,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [health, setHealth] = useState<OcrHealthResponse | null>(null)
   const [checkingHealth, setCheckingHealth] = useState(false)
 
-  const [defaultSetterId, setDefaultSetterId] = useState('SETTER_SHARMA')
+  const [defaultSetterId, setDefaultSetterId] = useState(
+    currentUser?.email || 'SETTER_SHARMA'
+  )
+  const [scope, setScope] = useState<CourseScope>(DEFAULT_COURSE_OPTIONS[0])
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -265,6 +273,10 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
         .split(',')
         .map(s => s.trim())
         .filter(Boolean),
+      department: scope.department,
+      scheme_year: scope.scheme_year,
+      semester: scope.semester,
+      course_code: scope.course_code,
     }))
 
     try {
@@ -319,10 +331,10 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-[#192B45]">
-                Controller Scan / OCR Question Import
+                Faculty OCR Question Scan &amp; Ingest
               </h2>
               <p className="text-xs text-[#64748B]">
-                Local PaddleOCR 3.x + PP-StructureV3 extraction with human-in-the-loop review before AES-256-GCM sealing.
+                Scan question papers or handwritten sheets, review extracted questions, and seal into the selected subject &amp; scheme.
               </p>
             </div>
           </div>
@@ -349,6 +361,11 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
             </button>
           </div>
+        </div>
+
+        {/* Subject / Scheme / Branch Scope */}
+        <div className="pt-4">
+          <SubjectScopeSelector value={scope} onChange={setScope} />
         </div>
 
         {/* Upload & Options */}

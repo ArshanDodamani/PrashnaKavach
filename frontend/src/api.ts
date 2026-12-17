@@ -95,15 +95,37 @@ export const api = {
     return res.json()
   },
 
-  async getQuestions(decrypt: boolean = true): Promise<{ total: number; questions: Question[] }> {
-    const res = await fetch(`${BASE_URL}/questions?decrypt=${decrypt}`, { headers: getAuthHeaders() })
+  async getQuestions(
+    decrypt: boolean = true,
+    scope?: {
+      department?: string
+      scheme_year?: number
+      semester?: number
+      course_code?: string
+    }
+  ): Promise<{ total: number; questions: Question[] }> {
+    const params = new URLSearchParams({ decrypt: String(decrypt) })
+    if (scope?.department) params.set('department', scope.department)
+    if (scope?.scheme_year !== undefined) params.set('scheme_year', String(scope.scheme_year))
+    if (scope?.semester !== undefined) params.set('semester', String(scope.semester))
+    if (scope?.course_code) params.set('course_code', scope.course_code)
+    const res = await fetch(`${BASE_URL}/questions?${params.toString()}`, { headers: getAuthHeaders() })
     return res.json()
   },
 
   async validateQuestion(
     text: string,
     module_no: number,
-    options?: { marks?: number; setter_id?: string; co?: string; po_tags?: string[] }
+    options?: {
+      marks?: number
+      setter_id?: string
+      co?: string
+      po_tags?: string[]
+      department?: string
+      scheme_year?: number
+      semester?: number
+      course_code?: string
+    }
   ) {
     const res = await fetch(`${BASE_URL}/questions/validate`, {
       method: 'POST',
@@ -121,6 +143,10 @@ export const api = {
     bloom: string
     setter_id: string
     po_tags?: string[]
+    department?: string
+    scheme_year?: number
+    semester?: number
+    course_code?: string
   }) {
     const res = await fetch(`${BASE_URL}/questions/ingest`, {
       method: 'POST',
@@ -130,7 +156,23 @@ export const api = {
     return res.json()
   },
 
-  async generatePapers(max_historical_reuse: number = 0.20): Promise<{
+  async getOfferings(): Promise<{ offerings: import('./types').CourseOffering[] }> {
+    const res = await fetch(`${BASE_URL}/assembly/offerings`, {
+      headers: getAuthHeaders()
+    })
+    return res.json()
+  },
+
+  async generatePapers(
+    max_historical_reuse: number = 0.20,
+    scope?: {
+      department?: string
+      scheme_year?: number
+      semester?: number
+      course_code?: string
+      course_title?: string
+    }
+  ): Promise<{
     status: string
     solver_metrics: any
     set_a: Paper
@@ -139,11 +181,29 @@ export const api = {
     const res = await fetch(`${BASE_URL}/assembly/generate`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ max_historical_reuse })
+      body: JSON.stringify({ max_historical_reuse, ...scope })
     })
     if (!res.ok) {
       const err = await res.json()
       throw new Error(err.detail || 'Assembly failed')
+    }
+    return res.json()
+  },
+
+  async batchGeneratePapers(filters?: {
+    max_historical_reuse?: number
+    department?: string
+    scheme_year?: number
+    semester?: number
+  }): Promise<{ status: string; processed: number; results: any[] }> {
+    const res = await fetch(`${BASE_URL}/assembly/batch-generate`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(filters || {})
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Batch generation failed')
     }
     return res.json()
   },
@@ -263,6 +323,10 @@ export const api = {
     bloom: string
     setter_id: string
     po_tags?: string[]
+    department?: string
+    scheme_year?: number
+    semester?: number
+    course_code?: string
   }>): Promise<OcrConfirmResponse> {
     const res = await fetch(`${BASE_URL}/questions/ocr/confirm`, {
       method: 'POST',

@@ -10,9 +10,25 @@ router = APIRouter(prefix="/assembly", tags=["Paper Assembly Engine (CP-SAT)"])
 
 class GeneratePapersRequest(BaseModel):
     max_historical_reuse: float = 0.20
+    department: str = "CSE"
+    scheme_year: int = 2022
+    semester: int = 5
+    course_code: str = "22CS51"
+    course_title: Optional[str] = None
+
+class BatchGenerateRequest(BaseModel):
+    max_historical_reuse: float = 0.20
+    department: Optional[str] = None
+    scheme_year: Optional[int] = None
+    semester: Optional[int] = None
 
 class CheckerModeRequest(BaseModel):
     questions: List[Dict]
+
+@router.get("/offerings")
+def list_offerings():
+    """Return all Department / Scheme / Semester / Subject offerings with bank readiness."""
+    return {"offerings": db.get_offerings_readiness()}
 
 @router.post("/generate")
 def generate_papers(req: GeneratePapersRequest):
@@ -25,7 +41,18 @@ def generate_papers(req: GeneratePapersRequest):
     - Digitally signs bundles with Ed25519.
     - Generates Shamir Secret Key Shares (2-of-3 threshold).
     """
-    pool = db.get_questions(decrypt_for_display=True)
+    pool = db.get_questions(
+        decrypt_for_display=True,
+        department=req.department,
+        scheme_year=req.scheme_year,
+        semester=req.semester,
+        course_code=req.course_code,
+    )
+    if not pool:
+        raise HTTPException(
+            status_code=400,
+            detail=f"No questions found for {req.department} · {req.scheme_year} Scheme · Sem {req.semester} · {req.course_code}."
+        )
     cp_sat_engine.max_historical_reuse = req.max_historical_reuse
 
     start_ts = time.perf_counter()
@@ -39,7 +66,15 @@ def generate_papers(req: GeneratePapersRequest):
             detail=cp_sat_engine.last_error or "CP-SAT solver could not satisfy constraints. Bank pool might be too small or restrictive."
         )
 
-    # Store papers in registry (replaces active Set A / Set B cleanly with incremented version)
+    for paper_obj in (set_a, set_b):
+        paper_obj["department"] = req.department
+        paper_obj["scheme_year"] = req.scheme_year
+        paper_obj["semester"] = req.semester
+        paper_obj["course_code"] = req.course_code
+        if req.course_title:
+            paper_obj["course_title"] = req.course_title
+
+    # Store papers in registry (replaces active Set A / Set B for this offering)
     db.store_paper(set_a)
     db.store_paper(set_b)
 
@@ -82,6 +117,67 @@ def generate_papers(req: GeneratePapersRequest):
         "set_a": set_a,
         "set_b": set_b
     }
+
+@router.post("/batch-generate")
+def batch_generate_papers(req: BatchGenerateRequest):
+    """
+    Generate Set A & Set B for all ready subjects matching optional
+    department / scheme_year / semester filters in one pass.
+    """
+    offerings = db.get_offerings_readiness()
+    targets = [
+        o for o in offerings
+        if o["ready_for_assembly"]
+        and (req.department is None or o["department"] == req.department)
+        and (req.scheme_year is None or o["scheme_year"] == req.scheme_year)
+        and (req.semester is None or o["semester"] == req.semester)
+    ]
+    results = []
+    cp_sat_engine.max_historical_reuse = req.max_historical_reuse
+
+    for off in targets:
+        pool = db.get_questions(
+            decrypt_for_display=True,
+            department=off["department"],
+            scheme_year=off["scheme_year"],
+            semester=off["semester"],
+            course_code=off["course_code"],
+        )
+        set_a, set_b = cp_sat_engine.assemble_set_a_and_b(pool)
+        if set_a and set_b:
+            for p in (set_a, set_b):
+                p["department"] = off["department"]
+                p["scheme_year"] = off["scheme_year"]
+                p["semester"] = off["semester"]
+                p["course_code"] = off["course_code"]
+                p["course_title"] = off["course_title"]
+            db.store_paper(set_a)
+            db.store_paper(set_b)
+            results.append({
+                "course_code": off["course_code"],
+                "scheme_year": off["scheme_year"],
+                "department": off["department"],
+                "status": "generated",
+                "set_a_id": set_a["paper_id"],
+                "set_b_id": set_b["paper_id"],
+            })
+        else:
+            results.append({
+                "course_code": off["course_code"],
+                "scheme_year": off["scheme_year"],
+                "department": off["department"],
+                "status": "failed",
+                "error": cp_sat_engine.last_error or "Constraints unsatisfied",
+            })
+
+    db.log_audit(
+        actor="EXAM_CONTROLLER",
+        role="CONTROLLER",
+        action="BATCH_PAPERS_GENERATED",
+        details={"total_processed": len(results), "subjects": [r["course_code"] for r in results]},
+    )
+    return {"status": "success", "processed": len(results), "results": results}
+
 
 @router.get("/papers")
 def list_papers():

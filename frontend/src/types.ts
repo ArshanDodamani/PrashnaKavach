@@ -157,6 +157,22 @@ export interface OcrConfirmRowResult {
   error: string | null
 }
 
+export interface CourseScope {
+  department: string
+  scheme_year: number
+  semester: number
+  course_code: string
+  course_title?: string
+}
+
+export interface CourseOffering extends CourseScope {
+  course_title: string
+  question_count: number
+  modules_covered: number
+  ready_for_assembly: boolean
+  generated_papers: number
+}
+
 export interface OcrConfirmResponse {
   saved_count: number
   failed_count: number

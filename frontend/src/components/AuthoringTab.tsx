@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { CheckCircle2, AlertTriangle, Lock, ArrowRight, BookOpen, Sparkles, Brain, Award, ShieldCheck, Check } from 'lucide-react'
 import { api } from '../api'
-import { User } from '../types'
+import { CourseScope, User } from '../types'
+import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
 
 interface AuthoringTabProps {
   currentUser: User | null
@@ -17,6 +18,7 @@ const MODULE_PO_MAP: Record<number, string[]> = {
 }
 
 export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuestionAdded }) => {
+  const [scope, setScope] = useState<CourseScope>(DEFAULT_COURSE_OPTIONS[0])
   const [moduleNo, setModuleNo] = useState<number>(1)
   const [marks, setMarks] = useState<number>(8)
   const [selectedCO, setSelectedCO] = useState<string>('CO1')
@@ -49,7 +51,11 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
         marks,
         setter_id: currentUser?.email || 'SETTER_SHARMA',
         co: selectedCO,
-        po_tags: selectedPOs
+        po_tags: selectedPOs,
+        department: scope.department,
+        scheme_year: scope.scheme_year,
+        semester: scope.semester,
+        course_code: scope.course_code,
       })
       setValidation(res)
     } catch (err) {
@@ -70,7 +76,11 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
         co: selectedCO || validation.quality_gate.suggested_co || `CO${moduleNo}`,
         bloom: validation.quality_gate.bloom.bloom_level || 'L2',
         setter_id: currentUser?.email || 'SETTER_SHARMA',
-        po_tags: selectedPOs
+        po_tags: selectedPOs,
+        department: scope.department,
+        scheme_year: scope.scheme_year,
+        semester: scope.semester,
+        course_code: scope.course_code,
       })
       setSuccessMsg('Question successfully sealed with AES-256-GCM envelope encryption and ingested into database.')
       setQuestionText('')
@@ -104,6 +114,8 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
               {currentUser?.name || 'Dr. Sharma'}
             </span>
           </div>
+
+          <SubjectScopeSelector value={scope} onChange={setScope} />
 
           {/* Module & Marks Selectors */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

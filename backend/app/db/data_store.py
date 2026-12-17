@@ -20,6 +20,15 @@ from app.nlp.dedup_engine import dedup_engine
 from app.nlp.difficulty_calibrator import difficulty_calibrator
 from app.security.audit_logger import audit_logger
 
+COURSE_OFFERINGS: List[Dict] = [
+    {"department": "CSE", "scheme_year": 2022, "semester": 5, "course_code": "22CS51", "course_title": "Software Project Management"},
+    {"department": "CSE", "scheme_year": 2025, "semester": 5, "course_code": "25CS51", "course_title": "Software Project Management & Agile Engineering"},
+    {"department": "CSE", "scheme_year": 2022, "semester": 3, "course_code": "22CS32", "course_title": "Data Structures & Applications"},
+    {"department": "ME", "scheme_year": 2022, "semester": 5, "course_code": "22ME51", "course_title": "Design of Machine Elements"},
+    {"department": "ECE", "scheme_year": 2025, "semester": 5, "course_code": "25EC51", "course_title": "Digital Signal Processing"},
+]
+
+
 class DataStore:
     def __init__(self):
         self.syllabus = SPM_SYLLABUS
@@ -45,6 +54,7 @@ class DataStore:
                 db.commit()
 
             if db.query(UserModel).count() > 0:
+                self._seed_multi_scheme_if_missing(db)
                 return  # Already seeded with 22CS51
 
             # Seed users with real bcrypt hashes and TOTP secrets
@@ -103,7 +113,12 @@ class DataStore:
             for q in calibrated:
                 enc = envelope_crypto.encrypt_question(q["text"], f"q_{q['id']}_{q['module_no']}")
                 qm = QuestionModel(
-                    id=q["id"], module_no=q["module_no"],
+                    id=q["id"],
+                    department=q.get("department", "CSE"),
+                    scheme_year=q.get("scheme_year", 2022),
+                    semester=q.get("semester", 5),
+                    course_code=q.get("course_code", "22CS51"),
+                    module_no=q["module_no"],
                     marks=q["marks"], co=q["co"], bloom=q["bloom"],
                     setter_id=q["setter_id"],
                     concept_cluster_id=q.get("concept_cluster_id", ""),
@@ -147,8 +162,50 @@ class DataStore:
             ))
 
             db.commit()
+            self._seed_multi_scheme_if_missing(db)
         finally:
             db.close()
+
+    def _seed_multi_scheme_if_missing(self, db: Session):
+        from app.db.multi_scheme_seed import get_multi_scheme_seed_questions
+        seed_qs = get_multi_scheme_seed_questions()
+        missing_codes = {
+            q["course_code"]
+            for q in seed_qs
+            if db.query(QuestionModel).filter(QuestionModel.course_code == q["course_code"]).count() == 0
+        }
+        if not missing_codes:
+            return
+        to_insert = [q for q in seed_qs if q["course_code"] in missing_codes]
+        clustered = dedup_engine.cluster_questions(to_insert)
+        calibrated = difficulty_calibrator.calibrate_bank(clustered)
+        for q in calibrated:
+            enc = envelope_crypto.encrypt_question(q["text"], f"q_{q['id']}_{q['module_no']}")
+            qm = QuestionModel(
+                id=q["id"],
+                department=q["department"],
+                scheme_year=q["scheme_year"],
+                semester=q["semester"],
+                course_code=q["course_code"],
+                module_no=q["module_no"],
+                marks=q["marks"], co=q["co"], bloom=q["bloom"],
+                setter_id=q["setter_id"],
+                concept_cluster_id=q.get("concept_cluster_id", ""),
+                cluster_size=q.get("cluster_size", 1),
+                is_duplicate_cluster=q.get("is_duplicate_cluster", False),
+                raw_difficulty=q.get("raw_difficulty", 3.0),
+                calibrated_difficulty=q.get("calibrated_difficulty", 3.0),
+                z_score=q.get("z_score", 0.0),
+                difficulty_label=q.get("difficulty_label", "MEDIUM"),
+                in_past_5_years=q.get("in_past_5_years", False),
+                past_years_appeared=q.get("past_years_appeared", []),
+                encrypted_ciphertext=enc["ciphertext"],
+                encrypted_nonce=enc["nonce"],
+                encrypted_wrapped_dek=enc["wrapped_dek"],
+                encrypted_dek_nonce=enc["dek_nonce"],
+            )
+            db.merge(qm)
+        db.commit()
 
     # ------------------------------------------------------------------
     # Users
@@ -258,10 +315,26 @@ class DataStore:
     # Questions
     # ------------------------------------------------------------------
 
-    def get_questions(self, decrypt_for_display: bool = True) -> List[Dict]:
+    def get_questions(
+        self,
+        decrypt_for_display: bool = True,
+        department: Optional[str] = None,
+        scheme_year: Optional[int] = None,
+        semester: Optional[int] = None,
+        course_code: Optional[str] = None,
+    ) -> List[Dict]:
         db = SessionLocal()
         try:
-            rows = db.query(QuestionModel).all()
+            query = db.query(QuestionModel)
+            if department:
+                query = query.filter(QuestionModel.department == department)
+            if scheme_year is not None:
+                query = query.filter(QuestionModel.scheme_year == scheme_year)
+            if semester is not None:
+                query = query.filter(QuestionModel.semester == semester)
+            if course_code:
+                query = query.filter(QuestionModel.course_code == course_code)
+            rows = query.all()
             results = []
             for q in rows:
                 enc_payload = {
@@ -280,6 +353,10 @@ class DataStore:
 
                 results.append({
                     "id": q.id, "text": text, "module_no": q.module_no,
+                    "department": getattr(q, "department", "CSE") or "CSE",
+                    "scheme_year": getattr(q, "scheme_year", 2022) or 2022,
+                    "semester": getattr(q, "semester", 5) or 5,
+                    "course_code": getattr(q, "course_code", "22CS51") or "22CS51",
                     "marks": q.marks, "co": q.co, "bloom": q.bloom,
                     "setter_id": q.setter_id,
                     "concept_cluster_id": q.concept_cluster_id,
@@ -308,11 +385,21 @@ class DataStore:
             new_q_data = dict(new_q_data)
             new_q_data["text"] = normalize_question_text(new_q_data["text"])
             new_q_data["id"] = new_id
+            new_q_data.setdefault("department", "CSE")
+            new_q_data.setdefault("scheme_year", 2022)
+            new_q_data.setdefault("semester", 5)
+            new_q_data.setdefault("course_code", "22CS51")
             new_q_data["in_past_5_years"] = False
             new_q_data["past_years_appeared"] = []
 
-            # Dedup + calibrate
-            existing = self.get_questions(decrypt_for_display=True)
+            # Dedup + calibrate strictly within this (department, scheme_year, semester, course_code)
+            existing = self.get_questions(
+                decrypt_for_display=True,
+                department=new_q_data["department"],
+                scheme_year=new_q_data["scheme_year"],
+                semester=new_q_data["semester"],
+                course_code=new_q_data["course_code"],
+            )
             clustered = dedup_engine.cluster_questions(existing + [new_q_data])
             calibrated = difficulty_calibrator.calibrate_bank(clustered)
             final = next(item for item in calibrated if item["id"] == new_id)
@@ -321,7 +408,12 @@ class DataStore:
             enc = envelope_crypto.encrypt_question(final["text"], f"q_{new_id}_{final['module_no']}")
 
             qm = QuestionModel(
-                id=new_id, module_no=final["module_no"],
+                id=new_id,
+                department=final["department"],
+                scheme_year=final["scheme_year"],
+                semester=final["semester"],
+                course_code=final["course_code"],
+                module_no=final["module_no"],
                 marks=final["marks"], co=final["co"], bloom=final["bloom"],
                 setter_id=final.get("setter_id", "SETTER"),
                 concept_cluster_id=final.get("concept_cluster_id", ""),
@@ -351,18 +443,102 @@ class DataStore:
     def store_paper(self, paper: Dict):
         db = SessionLocal()
         try:
-            # Delete any previous paper with this set_type so active papers are always current
-            db.query(PaperModel).filter(PaperModel.set_type == paper["set_type"]).delete()
+            c_code = paper.get("course_code", "22CS51")
+            s_year = int(paper.get("scheme_year", 2022))
+            dept = paper.get("department", "CSE")
+            sem = int(paper.get("semester", 5))
+            # Replace previous paper only for the same (set_type, course_code, scheme_year)
+            db.query(PaperModel).filter(
+                PaperModel.set_type == paper["set_type"],
+                PaperModel.course_code == c_code,
+                PaperModel.scheme_year == s_year,
+            ).delete()
             pm = PaperModel(
                 paper_id=paper["paper_id"], set_type=paper["set_type"],
-                course_code=paper.get("course_code", "21CS51"),
-                course_title=paper.get("course_title", "SPM"),
+                department=dept,
+                scheme_year=s_year,
+                semester=sem,
+                course_code=c_code,
+                course_title=paper.get("course_title", "Software Project Management"),
                 max_marks=paper.get("max_marks", 100),
                 status=paper.get("status", "ENCRYPTED_AND_SEALED"),
                 payload_json=json.dumps(paper)
             )
             db.add(pm)
             db.commit()
+            self._seed_multi_scheme_if_missing(db)
+        finally:
+            db.close()
+
+    def _seed_multi_scheme_if_missing(self, db: Session):
+        from app.db.multi_scheme_seed import get_multi_scheme_seed_questions
+        seed_qs = get_multi_scheme_seed_questions()
+        missing_codes = {
+            q["course_code"]
+            for q in seed_qs
+            if db.query(QuestionModel).filter(QuestionModel.course_code == q["course_code"]).count() == 0
+        }
+        if not missing_codes:
+            return
+        to_insert = [q for q in seed_qs if q["course_code"] in missing_codes]
+        clustered = dedup_engine.cluster_questions(to_insert)
+        calibrated = difficulty_calibrator.calibrate_bank(clustered)
+        for q in calibrated:
+            enc = envelope_crypto.encrypt_question(q["text"], f"q_{q['id']}_{q['module_no']}")
+            qm = QuestionModel(
+                id=q["id"],
+                department=q["department"],
+                scheme_year=q["scheme_year"],
+                semester=q["semester"],
+                course_code=q["course_code"],
+                module_no=q["module_no"],
+                marks=q["marks"], co=q["co"], bloom=q["bloom"],
+                setter_id=q["setter_id"],
+                concept_cluster_id=q.get("concept_cluster_id", ""),
+                cluster_size=q.get("cluster_size", 1),
+                is_duplicate_cluster=q.get("is_duplicate_cluster", False),
+                raw_difficulty=q.get("raw_difficulty", 3.0),
+                calibrated_difficulty=q.get("calibrated_difficulty", 3.0),
+                z_score=q.get("z_score", 0.0),
+                difficulty_label=q.get("difficulty_label", "MEDIUM"),
+                in_past_5_years=q.get("in_past_5_years", False),
+                past_years_appeared=q.get("past_years_appeared", []),
+                encrypted_ciphertext=enc["ciphertext"],
+                encrypted_nonce=enc["nonce"],
+                encrypted_wrapped_dek=enc["wrapped_dek"],
+                encrypted_dek_nonce=enc["dek_nonce"],
+            )
+            db.merge(qm)
+        db.commit()
+
+    def get_offerings_readiness(self) -> List[Dict]:
+        db = SessionLocal()
+        try:
+            q_rows = db.query(QuestionModel).all()
+            p_rows = db.query(PaperModel).all()
+            offerings = []
+            for off in COURSE_OFFERINGS:
+                matching_qs = [
+                    q for q in q_rows
+                    if (q.department or "CSE") == off["department"]
+                    and (q.scheme_year or 2022) == off["scheme_year"]
+                    and (q.semester or 5) == off["semester"]
+                    and (q.course_code or "22CS51") == off["course_code"]
+                ]
+                modules = {q.module_no for q in matching_qs}
+                matching_papers = [
+                    p for p in p_rows
+                    if (p.course_code or "22CS51") == off["course_code"]
+                    and (p.scheme_year or 2022) == off["scheme_year"]
+                ]
+                offerings.append({
+                    **off,
+                    "question_count": len(matching_qs),
+                    "modules_covered": len(modules),
+                    "ready_for_assembly": len(modules) == 5 and len(matching_qs) >= 15,
+                    "generated_papers": len(matching_papers),
+                })
+            return offerings
         finally:
             db.close()
 
@@ -378,10 +554,11 @@ class DataStore:
         db = SessionLocal()
         try:
             papers = db.query(PaperModel).all()
-            by_type = {}
+            by_key = {}
             for pm in papers:
-                by_type[pm.set_type] = json.loads(pm.payload_json)
-            return list(by_type.values())
+                key = (pm.course_code or "22CS51", pm.scheme_year or 2022, pm.set_type)
+                by_key[key] = json.loads(pm.payload_json)
+            return list(by_key.values())
         finally:
             db.close()
 
@@ -432,8 +609,50 @@ class DataStore:
                 es.exam_date = exam_date
                 es.exam_time = exam_time
             db.commit()
+            self._seed_multi_scheme_if_missing(db)
         finally:
             db.close()
+
+    def _seed_multi_scheme_if_missing(self, db: Session):
+        from app.db.multi_scheme_seed import get_multi_scheme_seed_questions
+        seed_qs = get_multi_scheme_seed_questions()
+        missing_codes = {
+            q["course_code"]
+            for q in seed_qs
+            if db.query(QuestionModel).filter(QuestionModel.course_code == q["course_code"]).count() == 0
+        }
+        if not missing_codes:
+            return
+        to_insert = [q for q in seed_qs if q["course_code"] in missing_codes]
+        clustered = dedup_engine.cluster_questions(to_insert)
+        calibrated = difficulty_calibrator.calibrate_bank(clustered)
+        for q in calibrated:
+            enc = envelope_crypto.encrypt_question(q["text"], f"q_{q['id']}_{q['module_no']}")
+            qm = QuestionModel(
+                id=q["id"],
+                department=q["department"],
+                scheme_year=q["scheme_year"],
+                semester=q["semester"],
+                course_code=q["course_code"],
+                module_no=q["module_no"],
+                marks=q["marks"], co=q["co"], bloom=q["bloom"],
+                setter_id=q["setter_id"],
+                concept_cluster_id=q.get("concept_cluster_id", ""),
+                cluster_size=q.get("cluster_size", 1),
+                is_duplicate_cluster=q.get("is_duplicate_cluster", False),
+                raw_difficulty=q.get("raw_difficulty", 3.0),
+                calibrated_difficulty=q.get("calibrated_difficulty", 3.0),
+                z_score=q.get("z_score", 0.0),
+                difficulty_label=q.get("difficulty_label", "MEDIUM"),
+                in_past_5_years=q.get("in_past_5_years", False),
+                past_years_appeared=q.get("past_years_appeared", []),
+                encrypted_ciphertext=enc["ciphertext"],
+                encrypted_nonce=enc["nonce"],
+                encrypted_wrapped_dek=enc["wrapped_dek"],
+                encrypted_dek_nonce=enc["dek_nonce"],
+            )
+            db.merge(qm)
+        db.commit()
 
     def set_t_minus_override(self, minutes: int):
         """For demo: set active T-minus simulation value."""
@@ -562,8 +781,50 @@ class DataStore:
         try:
             self._persist_audit(db, actor, role, action, details)
             db.commit()
+            self._seed_multi_scheme_if_missing(db)
         finally:
             db.close()
+
+    def _seed_multi_scheme_if_missing(self, db: Session):
+        from app.db.multi_scheme_seed import get_multi_scheme_seed_questions
+        seed_qs = get_multi_scheme_seed_questions()
+        missing_codes = {
+            q["course_code"]
+            for q in seed_qs
+            if db.query(QuestionModel).filter(QuestionModel.course_code == q["course_code"]).count() == 0
+        }
+        if not missing_codes:
+            return
+        to_insert = [q for q in seed_qs if q["course_code"] in missing_codes]
+        clustered = dedup_engine.cluster_questions(to_insert)
+        calibrated = difficulty_calibrator.calibrate_bank(clustered)
+        for q in calibrated:
+            enc = envelope_crypto.encrypt_question(q["text"], f"q_{q['id']}_{q['module_no']}")
+            qm = QuestionModel(
+                id=q["id"],
+                department=q["department"],
+                scheme_year=q["scheme_year"],
+                semester=q["semester"],
+                course_code=q["course_code"],
+                module_no=q["module_no"],
+                marks=q["marks"], co=q["co"], bloom=q["bloom"],
+                setter_id=q["setter_id"],
+                concept_cluster_id=q.get("concept_cluster_id", ""),
+                cluster_size=q.get("cluster_size", 1),
+                is_duplicate_cluster=q.get("is_duplicate_cluster", False),
+                raw_difficulty=q.get("raw_difficulty", 3.0),
+                calibrated_difficulty=q.get("calibrated_difficulty", 3.0),
+                z_score=q.get("z_score", 0.0),
+                difficulty_label=q.get("difficulty_label", "MEDIUM"),
+                in_past_5_years=q.get("in_past_5_years", False),
+                past_years_appeared=q.get("past_years_appeared", []),
+                encrypted_ciphertext=enc["ciphertext"],
+                encrypted_nonce=enc["nonce"],
+                encrypted_wrapped_dek=enc["wrapped_dek"],
+                encrypted_dek_nonce=enc["dek_nonce"],
+            )
+            db.merge(qm)
+        db.commit()
 
     # Compatibility aliases
     @property

@@ -41,6 +41,11 @@ class QuestionModel(Base):
     __tablename__ = "questions"
 
     id = Column(String, primary_key=True)
+    # Hierarchical Course Offering Scope (prevents cross-branch/scheme/subject mixing)
+    department = Column(String, default="CSE", index=True)
+    scheme_year = Column(Integer, default=2022, index=True)
+    semester = Column(Integer, default=5, index=True)
+    course_code = Column(String, default="22CS51", index=True)
     # ZERO plaintext stored in DB - Plaintext is never written to disk!
     module_no = Column(Integer, nullable=False, index=True)
     marks = Column(Integer, nullable=False)
@@ -68,7 +73,10 @@ class PaperModel(Base):
 
     paper_id = Column(String, primary_key=True)
     set_type = Column(String, nullable=False)  # SET A / SET B
-    course_code = Column(String, default="21CS51")
+    department = Column(String, default="CSE", index=True)
+    scheme_year = Column(Integer, default=2022, index=True)
+    semester = Column(Integer, default=5, index=True)
+    course_code = Column(String, default="22CS51")
     course_title = Column(String, default="Software Project Management")
     max_marks = Column(Integer, default=100)
     academic_year = Column(String, default="2026-27")
@@ -107,6 +115,24 @@ class ExamStateModel(Base):
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    # Safe additive column migration for existing SQLite DBs
+    migrations = [
+        ("questions", "department", "TEXT DEFAULT 'CSE'"),
+        ("questions", "scheme_year", "INTEGER DEFAULT 2022"),
+        ("questions", "semester", "INTEGER DEFAULT 5"),
+        ("questions", "course_code", "TEXT DEFAULT '22CS51'"),
+        ("papers", "department", "TEXT DEFAULT 'CSE'"),
+        ("papers", "scheme_year", "INTEGER DEFAULT 2022"),
+        ("papers", "semester", "INTEGER DEFAULT 5"),
+    ]
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        for table, col, col_def in migrations:
+            existing = {
+                row[1] for row in conn.execute(text(f"PRAGMA table_info({table})")).fetchall()
+            }
+            if col not in existing:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}"))
 
 def get_db():
     db = SessionLocal()

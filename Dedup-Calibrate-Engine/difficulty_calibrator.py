@@ -99,60 +99,64 @@ class DifficultyCalibrator:
     @classmethod
     def calibrate_bank(cls, question_bank: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
-        Calibrate all questions in the bank, returning new dicts with:
-        - `raw_difficulty`
-        - `raw_z_score`
-        - `raw_difficulty_label`
-        - `setter_z_score`
-        - `z_score`
-        - `calibrated_difficulty`
-        - `difficulty_label`
+        Calibrate all questions in the bank, partitioned by
+        (department, scheme_year, semester, course_code) so different schemes
+        or subjects never skew each other's z-scores.
         """
         if not question_bank:
             return []
 
-        results: list[dict[str, Any]] = []
-        raw_scores: list[float] = []
-        by_setter: dict[str, list[float]] = defaultdict(list)
+        results: list[dict[str, Any]] = [dict(q) for q in question_bank]
+        by_scope: dict[tuple[str, int, int, str], list[int]] = defaultdict(list)
 
-        for q in question_bank:
-            item = dict(q)
+        for idx, item in enumerate(results):
             raw = cls.estimate_raw_difficulty(
                 text=str(item.get("text", "")),
                 bloom_level=str(item.get("bloom", item.get("bloom_level", "L2"))),
                 marks=int(item.get("marks", 8)),
             )
             item["raw_difficulty"] = raw
-            setter_id = str(item.get("setter_id", "UNKNOWN"))
-            raw_scores.append(raw)
-            by_setter[setter_id].append(raw)
-            results.append(item)
+            scope = (
+                str(item.get("department", "DEFAULT")),
+                int(item.get("scheme_year", 2022)),
+                int(item.get("semester", 5)),
+                str(item.get("course_code", "DEFAULT")),
+            )
+            by_scope[scope].append(idx)
 
-        global_mean = float(np.mean(raw_scores))
-        global_std = float(np.std(raw_scores, ddof=0))
-        if global_std < MIN_STD_EPSILON:
-            global_std = 1.0
+        for scope_indices in by_scope.values():
+            raw_scores = [results[i]["raw_difficulty"] for i in scope_indices]
+            by_setter: dict[str, list[float]] = defaultdict(list)
+            for i in scope_indices:
+                setter_id = str(results[i].get("setter_id", "UNKNOWN"))
+                by_setter[setter_id].append(results[i]["raw_difficulty"])
 
-        setter_params: dict[str, tuple[float, float]] = {}
-        for setter_id, scores in by_setter.items():
-            _, _, eff_mean, eff_std, _ = cls._compute_setter_stats(raw_scores, scores)
-            setter_params[setter_id] = (eff_mean, eff_std)
+            global_mean = float(np.mean(raw_scores))
+            global_std = float(np.std(raw_scores, ddof=0))
+            if global_std < MIN_STD_EPSILON:
+                global_std = 1.0
 
-        for item in results:
-            raw = item["raw_difficulty"]
-            setter_id = str(item.get("setter_id", "UNKNOWN"))
-            eff_mean, eff_std = setter_params[setter_id]
+            setter_params: dict[str, tuple[float, float]] = {}
+            for setter_id, scores in by_setter.items():
+                _, _, eff_mean, eff_std, _ = cls._compute_setter_stats(raw_scores, scores)
+                setter_params[setter_id] = (eff_mean, eff_std)
 
-            raw_z = round((raw - global_mean) / global_std, 4)
-            setter_z = round((raw - eff_mean) / eff_std, 4)
-            calibrated = clamp_difficulty(3.0 + setter_z * Z_SCALE_FACTOR)
+            for i in scope_indices:
+                item = results[i]
+                raw = item["raw_difficulty"]
+                setter_id = str(item.get("setter_id", "UNKNOWN"))
+                eff_mean, eff_std = setter_params[setter_id]
 
-            item["raw_z_score"] = raw_z
-            item["raw_difficulty_label"] = classify_difficulty_label(raw)
-            item["setter_z_score"] = setter_z
-            item["z_score"] = setter_z
-            item["calibrated_difficulty"] = calibrated
-            item["difficulty_label"] = classify_difficulty_label(calibrated)
+                raw_z = round((raw - global_mean) / global_std, 4)
+                setter_z = round((raw - eff_mean) / eff_std, 4)
+                calibrated = clamp_difficulty(3.0 + setter_z * Z_SCALE_FACTOR)
+
+                item["raw_z_score"] = raw_z
+                item["raw_difficulty_label"] = classify_difficulty_label(raw)
+                item["setter_z_score"] = setter_z
+                item["z_score"] = setter_z
+                item["calibrated_difficulty"] = calibrated
+                item["difficulty_label"] = classify_difficulty_label(calibrated)
 
         return results
 

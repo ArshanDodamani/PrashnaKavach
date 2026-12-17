@@ -80,5 +80,8 @@ class AuditLogger:
             "message": "Audit chain cryptographic integrity verified.",
         }
 
+    def get_logs(self) -> List[Dict]:
+        return list(self.chain)
+
 
 audit_logger = AuditLogger()

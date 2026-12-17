@@ -6,6 +6,7 @@ import { AuthoringTab } from './components/AuthoringTab'
 import { ReleaseTab } from './components/ReleaseTab'
 import { EmergencyTab } from './components/EmergencyTab'
 import { AuditTab } from './components/AuditTab'
+import { OcrUploadTab } from './components/OcrUploadTab'
 import { BankModal } from './components/BankModal'
 import { api } from './api'
 import { User, Paper, ExamState } from './types'
@@ -99,6 +100,7 @@ export function App() {
   const tabPermissions: Record<string, string[]> = {
     assembly: ['CONTROLLER'],
     authoring: ['SETTER', 'CONTROLLER'],
+    ocr_ingest: ['CONTROLLER'],
     release: ['DEAN', 'CONTROLLER'],
     emergency: ['CONTROLLER'],
     audit: ['CONTROLLER', 'SETTER', 'DEAN']
@@ -159,6 +161,9 @@ export function App() {
             )}
             {activeTab === 'authoring' && (
               <AuthoringTab currentUser={currentUser} onQuestionAdded={handleStateRefresh} />
+            )}
+            {activeTab === 'ocr_ingest' && (
+              <OcrUploadTab onQuestionsConfirmed={handleStateRefresh} />
             )}
             {activeTab === 'release' && (
               <ReleaseTab

@@ -1,4 +1,13 @@
-import { User, Question, Paper, ExamState, AuditEntry } from './types'
+import {
+  User,
+  Question,
+  Paper,
+  ExamState,
+  AuditEntry,
+  OcrHealthResponse,
+  OcrExtractResponse,
+  OcrConfirmResponse,
+} from './types'
 
 const BASE_URL = '/api'
 
@@ -210,6 +219,60 @@ export const api = {
     message: string
   }> {
     const res = await fetch(`${BASE_URL}/audit/verify`, { headers: getAuthHeaders() })
+    return res.json()
+  },
+
+  async getOcrHealth(): Promise<OcrHealthResponse> {
+    const res = await fetch(`${BASE_URL}/questions/ocr/health`, { headers: getAuthHeaders() })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || `Health check failed (${res.status})`)
+    }
+    return res.json()
+  },
+
+  async extractOcrQuestions(file: File, defaultSetterId?: string): Promise<OcrExtractResponse> {
+    const token = localStorage.getItem('pk_token')
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    const formData = new FormData()
+    formData.append('file', file)
+    if (defaultSetterId && defaultSetterId.trim()) {
+      formData.append('default_setter_id', defaultSetterId.trim())
+    }
+
+    const res = await fetch(`${BASE_URL}/questions/ocr/extract`, {
+      method: 'POST',
+      headers,
+      body: formData
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || `OCR extraction failed (${res.status})`)
+    }
+    return res.json()
+  },
+
+  async confirmOcrQuestions(questions: Array<{
+    text: string
+    module_no: number
+    marks: number
+    co: string
+    bloom: string
+    setter_id: string
+    po_tags?: string[]
+  }>): Promise<OcrConfirmResponse> {
+    const res = await fetch(`${BASE_URL}/questions/ocr/confirm`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ questions })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || `Confirm failed (${res.status})`)
+    }
     return res.json()
   }
 }

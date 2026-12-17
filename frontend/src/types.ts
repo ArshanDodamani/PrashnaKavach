@@ -109,3 +109,56 @@ export interface AuditEntry {
   prev_hash: string
   hash: string
 }
+
+export interface OcrHealthResponse {
+  status: string
+  url?: string
+  detail?: string
+  python_version?: string
+  paddle_version?: string
+  paddleocr_version?: string
+  vl_enabled?: boolean
+}
+
+export interface OcrDraftQuestion {
+  temp_id: string
+  text: string
+  module_no: number | null
+  marks: number | null
+  co: string | null
+  bloom: string | null
+  setter_id: string | null
+  po_tags?: string[]
+  in_past_5_years: boolean
+  past_years_appeared: number[]
+  source_page: number
+  bbox: number[] | null
+  crop_image: string | null
+  confidence: number | null
+  needs_review: boolean
+  warnings: string[]
+}
+
+export interface OcrExtractResponse {
+  status: string
+  file_type: string
+  page_count: number
+  engine_used: string
+  draft_questions: OcrDraftQuestion[]
+}
+
+export interface OcrConfirmRowResult {
+  index: number
+  status: 'saved' | 'failed'
+  question_id: string | null
+  is_duplicate_cluster?: boolean
+  concept_cluster_id?: string
+  difficulty_label?: string
+  error: string | null
+}
+
+export interface OcrConfirmResponse {
+  saved_count: number
+  failed_count: number
+  results: OcrConfirmRowResult[]
+}

@@ -37,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   const allTabs = [
     { id: 'assembly', label: 'Paper Assembly (CP-SAT)', allowedRoles: ['CONTROLLER'] },
     { id: 'authoring', label: 'Quality Gate & Authoring', allowedRoles: ['SETTER', 'CONTROLLER'] },
+    { id: 'ocr_ingest', label: 'Scan / OCR Import', allowedRoles: ['CONTROLLER'], controllerOnly: true },
     { id: 'release', label: 'T-40 Release & Printing', allowedRoles: ['DEAN', 'CONTROLLER'] },
     { id: 'emergency', label: 'Leak Response (Set B)', allowedRoles: ['CONTROLLER'] },
     { id: 'audit', label: 'Audit Trail', allowedRoles: ['CONTROLLER', 'SETTER', 'DEAN'] },
@@ -158,7 +159,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Navigation Modules (Horizontal Tabs) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto border-t border-[#F1F5F9]">
-        {allTabs.map(tab => {
+        {allTabs
+          .filter(tab => !tab.controllerOnly || currentUser?.role === 'CONTROLLER')
+          .map(tab => {
           const isAllowed = currentUser ? tab.allowedRoles.includes(currentUser.role) : true
           const isActive = activeTab === tab.id
 

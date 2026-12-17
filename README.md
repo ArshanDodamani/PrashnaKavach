@@ -105,3 +105,25 @@ All 14 core cryptographic, optimization, NLP, two-person leak approval, and syll
    - Click **"Verify Cryptographic Integrity"** to validate that zero logs have been tampered with.
 6. **Encrypted Bank Inspector (AES-256 Modal):**
    - Toggle between **"DB Admin View (Ciphertext only)"** and **"Authorized Authority (Decrypted)"** to prove that raw database administrators cannot read any exam question.
+
+---
+
+## 📄 Local OCR Ingestion Setup (Optional)
+
+The **Exam Controller** portal includes a **Scan / OCR Import** tab powered by PaddleOCR 3.x and PP-StructureV3 (100% local, no external API calls).
+
+- **Why Python 3.11 is separate:** The OCR sidecar runs in its own isolated `.venv-ocr` (Python 3.11.x) because `backend/.venv` runs Python 3.14.6, which PaddlePaddle does not support cleanly. **Do NOT install `ocr_service/requirements-ocr.txt` into `backend/.venv`.**
+- **If `.venv-ocr` is not installed:** `.\start.ps1` still starts the main backend and frontend normally, and the **Scan / OCR Import** tab simply shows `OCR Offline`.
+
+### One-Time Teammate Setup (Windows PowerShell, from Repo Root)
+```powershell
+py -3.11 -m venv .venv-ocr
+.\.venv-ocr\Scripts\python.exe -m pip install -r ocr_service\requirements-ocr.txt
+```
+
+### Running the OCR Sidecar
+- **Automatic (Recommended):** Run `.\start.ps1`. It detects `.venv-ocr`, starts the OCR sidecar on `http://127.0.0.1:8090`, and stops it cleanly on `Ctrl+C`.
+- **Manual:**
+  ```powershell
+  .\.venv-ocr\Scripts\uvicorn.exe ocr_service.app:app --host 127.0.0.1 --port 8090
+  ```

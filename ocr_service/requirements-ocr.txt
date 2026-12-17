@@ -1,0 +1,14 @@
+# Requires Python 3.11.x (isolated .venv-ocr). Do NOT install into backend/.venv (Python 3.14.6).
+# Optional runtime env flags (default false for CPU speed and lean model downloads):
+#   OCR_ENABLE_TABLES=false
+#   OCR_ENABLE_FORMULAS=false
+# Pinned to 3.2.2 because paddlepaddle 3.3.x hits a PIR-to-oneDNN regression on Windows CPU
+paddlepaddle==3.2.2
+paddleocr[doc-parser]==3.8.0
+pymupdf==2.2
+opencv-python-headless==5.1.0.95
+numpy==2.3.5
+fastapi==0.168.1
+uvicorn==0.58.0
+python-multipart==0.0.34
+httpx==0.29.0

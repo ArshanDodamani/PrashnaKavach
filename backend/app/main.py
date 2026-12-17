@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from app.api import routes_auth, routes_syllabus, routes_questions, routes_assembly, routes_release, routes_audit
+from app.api import routes_auth, routes_syllabus, routes_questions, routes_assembly, routes_release, routes_audit, routes_ocr
 from app.core.config import settings
 from app.assembly.cp_sat_solver import cp_sat_engine
 from app.db.data_store import db
@@ -29,6 +29,7 @@ app.include_router(routes_questions.router, prefix="/api")
 app.include_router(routes_assembly.router, prefix="/api")
 app.include_router(routes_release.router, prefix="/api")
 app.include_router(routes_audit.router, prefix="/api")
+app.include_router(routes_ocr.router, prefix="/api")
 
 # Serve built frontend if exists
 frontend_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../frontend/dist"))

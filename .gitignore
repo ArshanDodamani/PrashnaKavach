@@ -4,6 +4,8 @@ __pycache__/
 *$py.class
 *.so
 .venv/
+.venv-ocr/
+.ocr_cache/
 venv/
 ENV/
 env/

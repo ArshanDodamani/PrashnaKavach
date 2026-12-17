@@ -82,7 +82,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
               </h1>
             </div>
             <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed max-w-2xl">
-              Mathematical constraint satisfaction solver enforcing VTU 100-mark schema, complete module coverage, Bloom cognitive balance, 5-year historical freshness (&le; 20%), and zero duplicated concepts.
+              Mathematical constraint satisfaction solver enforcing KLS GIT 100-mark schema, complete module coverage, Bloom cognitive balance, 5-year historical freshness (&le; 20%), and zero duplicated concepts.
             </p>
           </div>
 
@@ -249,10 +249,10 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
             {/* University Paper Header */}
             <div className="text-center space-y-1.5 pb-6 border-b-2 border-[#192B45]">
               <div className="text-xs font-semibold uppercase tracking-widest text-[#64748B]">
-                Autonomous Institute Affiliated to VTU
+                Autonomous Institution · Belagavi
               </div>
               <h2 className="text-base sm:text-lg font-bold text-[#192B45] tracking-tight uppercase">
-                Visvesvaraya Technological University, Belagavi
+                KLS Gogte Institute of Technology, Belagavi
               </h2>
               <div className="text-xs font-medium text-[#192B45]">
                 Fifth Semester B.E. Degree Examination — December 2026 / January 2027
@@ -266,7 +266,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
                 <span>Max. Marks: 100</span>
               </div>
               <div className="text-[11px] text-[#64748B] italic pt-2 text-left">
-                <strong>General Instructions:</strong> (1) Answer all 10 questions in Part A (20M). (2) Answer any FIVE full questions in Part B, choosing ONE full question from each module (60M). (3) Answer any ONE full scenario question in Part C (20M).
+                <strong>General Instructions:</strong> (1) Part A: Answer any FIVE questions (6 marks each = 30M). (2) Part B: Answer any ONE full question from each module (10 marks each = 50M). (3) Part C: Answer any ONE full question (20 marks = 20M).
               </div>
             </div>
 
@@ -382,7 +382,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
               disabled={checkerLoading || !checkerInput.trim()}
               className="px-4 py-1.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-xs font-medium transition disabled:opacity-50"
             >
-              {checkerLoading ? 'Auditing...' : 'Run VTU Paper Audit'}
+              {checkerLoading ? 'Auditing...' : 'Run Paper Audit'}
             </button>
           </div>
         </div>
@@ -412,7 +412,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
                   ? 'bg-[#E6F5F3] text-[#168477] border border-[#A7DCD6]'
                   : 'bg-[#FDF2F2] text-[#C44747] border border-[#F5C2C2]'
               }`}>
-                {checkerResult.passed_vtu_audit ? 'PASSED VTU AUDIT' : 'AUDIT FAILED'}
+                {checkerResult.passed_vtu_audit ? 'PASSED AUDIT' : 'AUDIT FAILED'}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-[11px]">

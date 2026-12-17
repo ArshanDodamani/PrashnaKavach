@@ -10,9 +10,9 @@ interface EmergencyTabProps {
 }
 
 export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, onStateRefresh }) => {
-  const [reporter, setReporter] = useState('Exam Controller (VTU)')
+  const [reporter, setReporter] = useState('Exam Controller (KLS GIT)')
   const [reason, setReason] = useState('Suspected paper photo circulating on social channels (leak detection webhook trigger)')
-  const [secondApprover, setSecondApprover] = useState('Registrar Evaluation (VTU)')
+  const [secondApprover, setSecondApprover] = useState('Registrar Evaluation (KLS GIT)')
   const [approvalNotes, setApprovalNotes] = useState('Verified incident telemetry; authorizing Set B failover.')
   const [triggering, setTriggering] = useState(false)
   const [approving, setApproving] = useState(false)

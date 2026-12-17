@@ -190,7 +190,7 @@ export function App() {
       <footer className="border-t border-[#E2E8F0] bg-white py-5 text-center text-xs text-[#64748B]">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-medium text-[#192B45]">
-            PrashnaKavach · 5th Semester CSE Mini Project · Visvesvaraya Technological University
+            PrashnaKavach · 5th Semester CSE Mini Project · KLS Gogte Institute of Technology
           </p>
           <p className="text-[11px] text-[#64748B]">
             KLS Gogte Institute of Technology · Guide: Prof. Pavan Korlahalli

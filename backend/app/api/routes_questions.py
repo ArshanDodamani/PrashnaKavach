@@ -45,13 +45,15 @@ def validate_question(req: ValidationRequest):
     """
     raw_bank = db.get_questions(decrypt_for_display=True)
     
-    # 1. Quality gate & Bloom / CO / PO
+    # 1. Quality gate & Bloom / CO / PO (Stage 02 Quality_gate + Stage 03 Dedup)
     qg_result = quality_gate.run_full_quality_check(
         text=req.text,
         module_no=req.module_no,
         syllabus_modules=db.get_syllabus(),
         co=req.co,
-        po_tags=req.po_tags
+        po_tags=req.po_tags,
+        existing_bank=raw_bank,
+        duplicate_checker=dedup_engine.check_new_question_duplicates,
     )
 
     # 2. Semantic Duplicate Check
@@ -62,7 +64,24 @@ def validate_question(req: ValidationRequest):
     )
 
     # 3. Difficulty estimation & per-setter calibration
-    bloom_level = qg_result.get("bloom", {}).get("bloom_level", "L2")
+    bloom_raw = qg_result.get("bloom")
+    bloom_details = qg_result.get("bloom_details", {}) if isinstance(bloom_raw, str) else (bloom_raw or {})
+    bloom_level = bloom_details.get("bloom_level", bloom_raw if isinstance(bloom_raw, str) else "L2")
+
+    expected_co = f"CO{req.module_no}"
+    co_consistent = (not req.co) or (req.co.strip().upper() == expected_co)
+
+    qg_response = dict(qg_result)
+    qg_response["bloom"] = bloom_details
+    if not co_consistent:
+        mismatch_msg = f"Course Outcome {req.co} does not match Module {req.module_no} (expected {expected_co} per 21CS51 syllabus)."
+        qg_response["warnings"] = list(qg_response.get("warnings", [])) + [mismatch_msg]
+        syl = dict(qg_response.get("syllabus", {}))
+        syl["co_consistent"] = False
+        syl["reason"] = syl.get("reason") or mismatch_msg
+        qg_response["syllabus"] = syl
+        qg_response["passed"] = False
+
     calibration_summary = difficulty_calibrator.calibrate_single_question(
         text=req.text,
         bloom_level=bloom_level,
@@ -87,11 +106,11 @@ def validate_question(req: ValidationRequest):
     }
 
     return {
-        "quality_gate": qg_result,
+        "quality_gate": qg_response,
         "dedup_analysis": dedup_result,
         "dedup": dedup_summary,
         "calibration": calibration_summary,
-        "can_ingest": bool(qg_result["passed"] and max_sim <= 0.88)
+        "can_ingest": bool(qg_response["passed"] and co_consistent and max_sim <= 0.88)
     }
 
 @router.post("/ingest")

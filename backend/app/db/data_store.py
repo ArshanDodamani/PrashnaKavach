@@ -203,7 +203,8 @@ class DataStore:
                 text=q["text"],
                 module_no=q["module_no"],
                 syllabus_modules=self.syllabus,
-                co=q.get("co")
+                co=q.get("co"),
+                require_duplicate_check=False,
             )
             if res["syllabus"]["in_syllabus"] and res["syllabus"]["is_target_consistent"]:
                 passed_ids.append(q["id"])
@@ -278,10 +279,13 @@ class DataStore:
             db.close()
 
     def add_question(self, new_q_data: Dict) -> Dict:
+        from ingestion_engine.normalizer import normalize_question_text
         db = SessionLocal()
         try:
             count = db.query(QuestionModel).count()
             new_id = f"SPM-Q{count + 1:03d}"
+            new_q_data = dict(new_q_data)
+            new_q_data["text"] = normalize_question_text(new_q_data["text"])
             new_q_data["id"] = new_id
             new_q_data["in_past_5_years"] = False
             new_q_data["past_years_appeared"] = []

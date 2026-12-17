@@ -19,7 +19,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       role: 'CONTROLLER',
       title: 'Exam Controller',
       subtitle: 'University Examination Branch',
-      institution: 'Visvesvaraya Technological University (VTU)',
+      institution: 'KLS Gogte Institute of Technology, Belagavi',
       email: 'controller@vtu.ac.in',
       defaultPassword: 'controller123',
       icon: Key,
@@ -101,7 +101,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       {/* Top institution bar */}
       <div className="w-full max-w-6xl mx-auto flex items-center justify-between text-xs text-[#64748B] pb-4 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-[#192B45]">VTU Examination Portal</span>
+          <span className="font-semibold text-[#192B45]">KLS GIT Examination Portal</span>
           <span>·</span>
           <span>Pilot: SPM (21CS51)</span>
         </div>
@@ -305,7 +305,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       {/* Institutional Footer */}
       <div className="w-full max-w-6xl mx-auto pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748B] gap-2">
         <div>
-          <span className="font-semibold text-[#192B45]">Visvesvaraya Technological University, Belagavi</span>
+          <span className="font-semibold text-[#192B45]">KLS Gogte Institute of Technology, Belagavi</span>
           <span className="mx-2">·</span>
           <span>Department of Computer Science & Engineering</span>
         </div>

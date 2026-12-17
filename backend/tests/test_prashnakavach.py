@@ -129,8 +129,8 @@ def test_vtu_3_part_paper_schema_and_disjointness():
     for paper in (set_a, set_b):
         assert len(paper["sections"]) == 3
         part_a, part_b, part_c = paper["sections"]
-        assert part_a["section_code"] == "PART_A" and part_a["total_marks"] == 20 and len(part_a["questions"]) == 10
-        assert part_b["section_code"] == "PART_B" and part_b["total_marks"] == 60 and len(part_b["questions"]) == 10
+        assert part_a["section_code"] == "PART_A" and part_a["total_marks"] == 30 and len(part_a["questions"]) == 10
+        assert part_b["section_code"] == "PART_B" and part_b["total_marks"] == 50 and len(part_b["questions"]) == 10
         assert part_c["section_code"] == "PART_C" and part_c["total_marks"] == 20 and len(part_c["questions"]) == 2
         assert sum(s["total_marks"] for s in paper["sections"]) == 100
 
@@ -152,10 +152,27 @@ def test_per_setter_difficulty_and_co_po_tags():
         module_no=3,
         syllabus_modules=db.get_syllabus(),
         co="CO3",
-        po_tags=["PO2", "PO3"]
+        po_tags=["PO2", "PO3"],
+        require_duplicate_check=False,
     )
     assert qg["suggested_co"] == "CO3"
     assert qg["suggested_pos"] == ["PO2", "PO3"]
+
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+    res = client.post("/api/questions/validate", json={
+        "text": "Explain critical path method and work breakdown structure.",
+        "module_no": 3,
+        "marks": 8,
+        "setter_id": "SETTER_SHARMA",
+        "co": "CO3",
+        "po_tags": ["PO2", "PO3"],
+    })
+    assert res.status_code == 200
+    body = res.json()
+    assert body["quality_gate"]["bloom"]["bloom_level"] in ("L1", "L2", "L3", "L4", "L5", "L6")
+    assert body["can_ingest"] is True
 
 def test_two_person_leak_approval_and_webhook():
     from fastapi.testclient import TestClient

@@ -128,7 +128,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
               </span>
               {[
                 { name: 'System Time-Lock Vault', role: 'Share 1 (T-40 release)', ready: !isTimeLocked },
-                { name: 'VTU Exam Controller Authority', role: 'Share 2 (Cloud Custody)', ready: true },
+                { name: 'KLS GIT Exam Controller Authority', role: 'Share 2 (Cloud Custody)', ready: true },
                 { name: 'College Exam Dean / CoE', role: 'Share 3 (Local Smart Card)', ready: true }
               ].map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between p-2 rounded bg-white border border-[#E2E8F0] font-mono text-[11px]">
@@ -254,7 +254,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
                 <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-5 rounded-lg space-y-3">
                   <div className="text-center border-b border-[#E2E8F0] pb-3 space-y-1">
                     <h4 className="font-bold text-sm text-[#192B45] uppercase">
-                      Visvesvaraya Technological University
+                      KLS Gogte Institute of Technology, Belagavi
                     </h4>
                     <p className="text-xs text-[#64748B]">
                       5th Semester B.E. Degree Examination · Software Project Management (21CS51)

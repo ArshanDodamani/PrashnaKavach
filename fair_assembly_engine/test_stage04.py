@@ -59,11 +59,11 @@ def test_vtu_3_part_schema_and_disjoint_set_b():
 
         part_a, part_b, part_c = paper["sections"]
         assert part_a["section_code"] == "PART_A"
-        assert part_a["total_marks"] == 20
+        assert part_a["total_marks"] == 30
         assert len(part_a["questions"]) == 10
 
         assert part_b["section_code"] == "PART_B"
-        assert part_b["total_marks"] == 60
+        assert part_b["total_marks"] == 50
         assert len(part_b["questions"]) == 10
 
         assert part_c["section_code"] == "PART_C"

@@ -4,6 +4,7 @@ from typing import Optional, List, Dict
 from pydantic import BaseModel
 from app.db.data_store import db
 from app.assembly.cp_sat_solver import cp_sat_engine
+from fair_assembly_engine.checker_mode import audit_draft_paper
 
 router = APIRouter(prefix="/assembly", tags=["Paper Assembly Engine (CP-SAT)"])
 
@@ -89,37 +90,7 @@ def list_papers():
 @router.post("/checker-mode")
 def run_checker_mode(req: CheckerModeRequest):
     """
-    Institution Checker Mode:
-    Faculty can paste or test an existing/draft paper.
-    Audits syllabus coverage, Bloom distribution, repeated concepts, and 5-year history.
+    Institution Checker Mode (Stage 04 fair_assembly_engine):
+    Audits syllabus coverage, Bloom distribution, and repeated concepts.
     """
-    questions = req.questions
-    modules = {}
-    blooms = {}
-    concepts = set()
-    repeated_concepts = []
-
-    for q in questions:
-        m = q.get("module_no", 1)
-        modules[m] = modules.get(m, 0) + 1
-
-        b = q.get("bloom", "L2")
-        blooms[b] = blooms.get(b, 0) + 1
-
-        c = q.get("concept_cluster_id", "C_NONE")
-        if c in concepts:
-            repeated_concepts.append(c)
-        else:
-            concepts.add(c)
-
-    all_modules_covered = all(modules.get(m, 0) >= 1 for m in range(1, 6))
-
-    return {
-        "total_questions": len(questions),
-        "module_distribution": modules,
-        "bloom_distribution": blooms,
-        "all_modules_covered": all_modules_covered,
-        "has_repeated_concepts": len(repeated_concepts) > 0,
-        "repeated_concepts": repeated_concepts,
-        "passed_vtu_audit": all_modules_covered and len(repeated_concepts) == 0
-    }
+    return audit_draft_paper(req.questions)

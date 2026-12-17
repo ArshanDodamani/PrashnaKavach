@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
                 Phase 2
               </span>
             </div>
-            <p className="text-xs text-[#64748B]">Secure JIT Examination Generation · VTU SPM Pilot</p>
+            <p className="text-xs text-[#64748B]">Secure JIT Examination Generation · KLS GIT SPM Pilot</p>
           </div>
         </div>
 

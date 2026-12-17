@@ -8,11 +8,19 @@ interface AuthoringTabProps {
   onQuestionAdded: () => void
 }
 
+const MODULE_PO_MAP: Record<number, string[]> = {
+  1: ['PO1', 'PO2', 'PO11'],
+  2: ['PO1', 'PO2', 'PO3', 'PO11'],
+  3: ['PO2', 'PO3', 'PO5', 'PO11'],
+  4: ['PO2', 'PO4', 'PO11', 'PO12'],
+  5: ['PO6', 'PO9', 'PO10', 'PO11'],
+}
+
 export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuestionAdded }) => {
   const [moduleNo, setModuleNo] = useState<number>(1)
   const [marks, setMarks] = useState<number>(8)
   const [selectedCO, setSelectedCO] = useState<string>('CO1')
-  const [selectedPOs, setSelectedPOs] = useState<string[]>(['PO1', 'PO2', 'PO11'])
+  const [selectedPOs, setSelectedPOs] = useState<string[]>(MODULE_PO_MAP[1])
   const [questionText, setQuestionText] = useState<string>('')
   const [validation, setValidation] = useState<any>(null)
   const [validating, setValidating] = useState<boolean>(false)
@@ -109,6 +117,7 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                   const m = Number(e.target.value)
                   setModuleNo(m)
                   setSelectedCO(`CO${m}`)
+                  setSelectedPOs(MODULE_PO_MAP[m] || ['PO1', 'PO2', 'PO11'])
                 }}
                 className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
               >
@@ -158,7 +167,7 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                 Program Outcome (PO) Tags
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO9', 'PO11', 'PO12'].map(po => {
+                {['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO6', 'PO9', 'PO10', 'PO11', 'PO12'].map(po => {
                   const active = selectedPOs.includes(po)
                   return (
                     <button
@@ -206,6 +215,7 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                     setQuestionText(s.text)
                     setModuleNo(s.module)
                     setSelectedCO(`CO${s.module}`)
+                    setSelectedPOs(MODULE_PO_MAP[s.module] || ['PO1', 'PO2', 'PO11'])
                     setMarks(s.marks)
                   }}
                   className="text-[11px] bg-[#F8FAFC] hover:bg-[#EEF2FF] border border-[#E2E8F0] hover:border-[#C7D2FE] text-[#192B45] px-2.5 py-1 rounded-md transition"
@@ -345,13 +355,15 @@ export const AuthoringTab: React.FC<AuthoringTabProps> = ({ currentUser, onQuest
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#192B45]">Syllabus Boundary</span>
                   <div className="flex items-center gap-2">
-                    {validation.quality_gate.syllabus?.in_syllabus && validation.quality_gate.syllabus?.is_target_consistent ? (
+                    {validation.quality_gate.syllabus?.in_syllabus &&
+                    validation.quality_gate.syllabus?.is_target_consistent &&
+                    validation.quality_gate.syllabus?.co_consistent !== false ? (
                       <span className="text-[11px] text-[#168477] font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> In Syllabus
                       </span>
                     ) : (
                       <span className="text-[11px] text-[#C44747] font-semibold flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5" /> Syllabus Drift
+                        <AlertTriangle className="w-3.5 h-3.5" /> Syllabus / CO Mismatch
                       </span>
                     )}
                     <span className="text-[11px] font-semibold text-[#465CC8]">

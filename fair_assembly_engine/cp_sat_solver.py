@@ -215,7 +215,7 @@ class PaperAssemblyEngine:
             for s in [q for q in part_a_raw if q["module_no"] == m]:
                 q_copy = dict(s)
                 q_copy["q_no"] = f"Q{q_counter}"
-                q_copy["marks"] = 2
+                q_copy["marks"] = 6
                 part_a_questions.append(q_copy)
                 q_counter += 1
 
@@ -223,10 +223,10 @@ class PaperAssemblyEngine:
             if len(deeps) >= 2:
                 qa, qb = dict(deeps[0]), dict(deeps[1])
                 qa["q_no"] = f"Q{m + 10} (a)"
-                qa["marks"] = 12
+                qa["marks"] = 10
                 qa["or_choice"] = True
                 qb["q_no"] = f"Q{m + 10} (b)"
-                qb["marks"] = 12
+                qb["marks"] = 10
                 qb["or_choice"] = False
                 part_b_pairs.extend([qa, qb])
 
@@ -249,23 +249,23 @@ class PaperAssemblyEngine:
 
         sections = [
             PaperSection(
-                title="PART A (Short Questions - Compulsory)",
+                title="PART A (Answer any FIVE questions - 6 Marks each)",
                 section_code="PART_A",
-                instructions="Answer all 10 questions (2 from each module). Each question carries 2 marks.",
-                total_marks=20,
+                instructions="Answer any FIVE questions. Each question carries 6 marks.",
+                total_marks=30,
                 questions=part_a_questions,
             ),
             PaperSection(
-                title="PART B (Descriptive OR-Pairs per Module)",
+                title="PART B (Descriptive OR-Pairs per Module - 10 Marks each)",
                 section_code="PART_B",
-                instructions="Answer any FIVE full questions, choosing ONE full question from each module. Each question carries 12 marks.",
-                total_marks=60,
+                instructions="Answer any ONE full question from each module. Each question carries 10 marks.",
+                total_marks=50,
                 questions=part_b_pairs,
             ),
             PaperSection(
-                title="PART C (Scenario / Case-Study OR-Pair)",
+                title="PART C (Scenario / Case-Study OR-Pair - 20 Marks)",
                 section_code="PART_C",
-                instructions="Answer any ONE full scenario-based question. Carries 20 marks.",
+                instructions="Answer any ONE full question. Each question carries 20 marks.",
                 total_marks=20,
                 questions=part_c_pair,
             ),
@@ -287,7 +287,7 @@ class PaperAssemblyEngine:
             co = q.get("co", "CO1")
             co_counts[co] = co_counts.get(co, 0) + 1
 
-        paper_id = f"VTU-SPM-2026-{set_type.replace(' ', '')}-{secrets.token_hex(3).upper()}"
+        paper_id = f"GIT-SPM-2026-{set_type.replace(' ', '')}-{secrets.token_hex(3).upper()}"
 
         return {
             "paper_id": paper_id,

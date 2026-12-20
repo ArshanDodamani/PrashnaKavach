@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List
+from app.core.auth import require_role
 from app.db.data_store import db
 from app.nlp.quality_gate import quality_gate
 from app.nlp.dedup_engine import dedup_engine
@@ -40,7 +41,9 @@ def get_questions(
     scheme_year: Optional[int] = Query(None),
     semester: Optional[int] = Query(None),
     course_code: Optional[str] = Query(None),
+    user: dict = Depends(require_role("CONTROLLER", "SETTER")),
 ):
+    _ = user
     questions = db.get_questions(
         decrypt_for_display=decrypt,
         department=department,
@@ -55,7 +58,8 @@ def get_questions(
     }
 
 @router.post("/validate")
-def validate_question(req: ValidationRequest):
+def validate_question(req: ValidationRequest, user: dict = Depends(require_role("SETTER", "CONTROLLER"))):
+    _ = user
     """
     Runs Member 1's NLP Quality Gate:
     1. Spelling and grammar check
@@ -140,7 +144,8 @@ def validate_question(req: ValidationRequest):
     }
 
 @router.post("/ingest")
-def ingest_question(req: IngestQuestionRequest):
+def ingest_question(req: IngestQuestionRequest, user: dict = Depends(require_role("SETTER", "CONTROLLER"))):
+    _ = user
     new_q = db.add_question(req.model_dump())
     return {
         "status": "success",

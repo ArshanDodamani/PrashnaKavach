@@ -34,6 +34,10 @@ export function App() {
   const [loading, setLoading] = useState(true)
 
   const loadInitialData = async () => {
+    if (!api.getStoredToken()) {
+      setLoading(false)
+      return
+    }
     try {
       const [pList, rStatus] = await Promise.all([
         api.getPapers(),

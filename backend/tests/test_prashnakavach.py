@@ -159,7 +159,11 @@ def test_per_setter_difficulty_and_co_po_tags():
     assert qg["suggested_pos"] == ["PO2", "PO3"]
 
     from fastapi.testclient import TestClient
+    from app.core.auth import create_access_token
     from app.main import app
+    setter_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'setter.sharma@git.edu', 'id': 'USR-002', 'name': 'Setter', 'role': 'SETTER'})}"
+    }
     client = TestClient(app)
     res = client.post("/api/questions/validate", json={
         "text": "Explain security risk management and system survivability in security engineering.",
@@ -168,7 +172,7 @@ def test_per_setter_difficulty_and_co_po_tags():
         "setter_id": "SETTER_SHARMA",
         "co": "CO3",
         "po_tags": ["PO2", "PO3"],
-    })
+    }, headers=setter_headers)
     assert res.status_code == 200
     body = res.json()
     assert body["quality_gate"]["bloom"]["bloom_level"] in ("L1", "L2", "L3", "L4", "L5", "L6")
@@ -193,6 +197,10 @@ def test_two_person_leak_approval_and_webhook():
             s.close()
 
     _reset_exam_state()
+    from app.core.auth import create_access_token
+    controller_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'controller@vtu.ac.in', 'id': 'USR-001', 'name': 'Controller', 'role': 'CONTROLLER'})}"
+    }
     client = TestClient(app)
 
     try:
@@ -203,7 +211,7 @@ def test_two_person_leak_approval_and_webhook():
             "center_code": "2GI",
             "details": "Watermarked image detected online",
             "auto_stage_alert": True
-        })
+        }, headers=controller_headers)
         assert wh_res.status_code == 200
         assert wh_res.json()["exam_state"]["leak_alert_active"] is False
 
@@ -211,14 +219,14 @@ def test_two_person_leak_approval_and_webhook():
         bad_approve = client.post("/api/release/leak-approve", json={
             "approver": "WEBHOOK:SOCIAL_MONITOR_BOT",
             "notes": "Self-approval attempt"
-        })
+        }, headers=controller_headers)
         assert bad_approve.status_code == 400
 
         # Distinct second approver succeeds
         ok_approve = client.post("/api/release/leak-approve", json={
             "approver": "Registrar Evaluation (VTU)",
             "notes": "Co-approved"
-        })
+        }, headers=controller_headers)
         assert ok_approve.status_code == 200
         state = ok_approve.json()["exam_state"]
         assert state["leak_alert_active"] is True
@@ -228,17 +236,52 @@ def test_two_person_leak_approval_and_webhook():
 
 def test_syllabus_versioning_and_canonical_audit():
     from fastapi.testclient import TestClient
+    from app.core.auth import create_access_token
     from app.main import app
+    controller_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'controller@vtu.ac.in', 'id': 'USR-001', 'name': 'Controller', 'role': 'CONTROLLER'})}"
+    }
     client = TestClient(app)
 
-    ver_res = client.post("/api/syllabus/version", json={"version": "2026.2"})
+    ver_res = client.post("/api/syllabus/version", json={"version": "2026.2"}, headers=controller_headers)
     assert ver_res.status_code == 200
     assert ver_res.json()["questions_marked_for_revalidation"] > 0
 
-    reval_res = client.post("/api/syllabus/revalidate", json={})
+    reval_res = client.post("/api/syllabus/revalidate", json={}, headers=controller_headers)
     assert reval_res.status_code == 200
     assert reval_res.json()["total_checked"] > 0
 
-    verify_res = client.get("/api/audit/verify")
+    verify_res = client.get("/api/audit/verify", headers=controller_headers)
     assert verify_res.status_code == 200
     assert verify_res.json()["valid"] is True
+
+
+def test_rbac_blocks_unauthenticated_requests():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    client = TestClient(app)
+
+    assert client.post("/api/assembly/generate", json={}).status_code == 401
+    assert client.post("/api/release/unlock", json={"dean_id": "dean.git@git.edu", "totp_code": "123456", "shares": []}).status_code == 401
+    assert client.post("/api/questions/ingest", json={"text": "x", "module_no": 1, "marks": 6, "co": "CO1", "bloom": "L1", "setter_id": "S"}).status_code == 401
+    assert client.post("/api/syllabus/version", json={"version": "2026.9"}).status_code == 401
+    assert client.get("/api/audit/logs").status_code == 401
+
+
+def test_unlock_rejects_invalid_totp():
+    from fastapi.testclient import TestClient
+    from app.core.auth import create_access_token
+    from app.main import app
+    dean_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'dean.git@git.edu', 'id': 'USR-003', 'name': 'Dean', 'role': 'DEAN'})}"
+    }
+    client = TestClient(app)
+
+    client.post("/api/release/set-t-minus", json={"minutes_remaining": 30}, headers=dean_headers)
+    bad_totp = client.post(
+        "/api/release/unlock",
+        json={"dean_id": "dean.git@git.edu", "totp_code": "000000", "shares": []},
+        headers=dean_headers,
+    )
+    assert bad_totp.status_code == 401
+    assert "TOTP" in bad_totp.json()["detail"]

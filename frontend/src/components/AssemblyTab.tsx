@@ -21,6 +21,8 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
   const [scopeQuestions, setScopeQuestions] = useState<Question[]>([])
   const [showPoolPreview, setShowPoolPreview] = useState(false)
   const [metrics, setMetrics] = useState<any>(null)
+  const [checkerLoading, setCheckerLoading] = useState(false)
+  const [checkerResult, setCheckerResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
 
   const refreshOfferings = async () => {
@@ -79,6 +81,32 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
       setError(err.message || 'Batch generation failed')
     } finally {
       setBatchLoading(false)
+    }
+  }
+
+  const handleRunChecker = async () => {
+    setCheckerLoading(true)
+    setError(null)
+    try {
+      const targetQuestions = currentPaper
+        ? currentPaper.sections.flatMap(sec =>
+            sec.questions.map(q => ({
+              id: q.q_no,
+              text: q.text,
+              module_no: q.module_no,
+              marks: q.marks,
+              co: q.co,
+              bloom: q.bloom,
+              concept_cluster_id: q.concept_cluster_id
+            }))
+          )
+        : scopeQuestions
+      const res = await api.runCheckerMode(targetQuestions)
+      setCheckerResult(res)
+    } catch (err: any) {
+      setError(err.message || 'Checker mode audit failed')
+    } finally {
+      setCheckerLoading(false)
     }
   }
 
@@ -481,6 +509,51 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
           </div>
         </div>
       )}
+
+      {/* Institution Checker Mode */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-subtle space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#192B45]">Institution Checker Mode</h3>
+            <p className="text-xs text-[#64748B]">
+              Audit the active {currentPaper ? `${currentPaper.set_type} paper` : `${scope.course_code} pool`} via <span className="font-mono">POST /api/assembly/checker-mode</span>.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRunChecker}
+            disabled={checkerLoading || (!currentPaper && scopeQuestions.length === 0)}
+            className="px-3.5 py-2 rounded-lg bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] text-[#192B45] text-xs font-medium transition disabled:opacity-50"
+          >
+            {checkerLoading ? 'Auditing...' : 'Run Checker Audit'}
+          </button>
+        </div>
+
+        {checkerResult && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t border-[#F1F5F9] font-mono">
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+              <span className="text-[10px] text-[#64748B] block">Status</span>
+              <span className={`font-semibold ${checkerResult.valid ? 'text-[#168477]' : 'text-[#D99532]'}`}>
+                {checkerResult.valid ? 'Compliant' : 'Needs Review'}
+              </span>
+            </div>
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+              <span className="text-[10px] text-[#64748B] block">Questions Audited</span>
+              <span className="font-semibold text-[#192B45]">
+                {checkerResult.total_questions ?? checkerResult.question_count ?? '-'}
+              </span>
+            </div>
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3">
+              <span className="text-[10px] text-[#64748B] block">Duplicate Concepts</span>
+              <span className="font-semibold text-[#192B45]">
+                {Array.isArray(checkerResult.duplicate_concepts)
+                  ? checkerResult.duplicate_concepts.length
+                  : (checkerResult.repeated_concepts ?? 0)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Proof of Concept: Data Provenance Flowchart & Audit Preservation Tree */}
       <PipelineFlowchart currentPaper={currentPaper} />

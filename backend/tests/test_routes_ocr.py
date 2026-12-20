@@ -35,26 +35,25 @@ def test_ocr_endpoints_require_auth():
     assert client.post("/api/questions/ocr/confirm", json={"questions": []}).status_code == 401
 
 
-def test_ocr_endpoints_reject_non_controller_roles():
-    for role in ("SETTER", "DEAN"):
-        headers = _auth_header(role)
-        assert client.get("/api/questions/ocr/health", headers=headers).status_code == 403
-        assert (
-            client.post(
-                "/api/questions/ocr/extract",
-                files={"file": ("scan.png", b"\x89PNG\r\n\x1a\n...", "image/png")},
-                headers=headers,
-            ).status_code
-            == 403
-        )
-        assert (
-            client.post(
-                "/api/questions/ocr/confirm",
-                json={"questions": []},
-                headers=headers,
-            ).status_code
-            == 403
-        )
+def test_ocr_endpoints_reject_unauthorized_roles():
+    headers = _auth_header("DEAN")
+    assert client.get("/api/questions/ocr/health", headers=headers).status_code == 403
+    assert (
+        client.post(
+            "/api/questions/ocr/extract",
+            files={"file": ("scan.png", b"\x89PNG\r\n\x1a\n...", "image/png")},
+            headers=headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/questions/ocr/confirm",
+            json={"questions": []},
+            headers=headers,
+        ).status_code
+        == 403
+    )
 
 
 def test_ocr_health_when_sidecar_offline():

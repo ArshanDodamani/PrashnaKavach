@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from typing import Optional, List
+from app.core.auth import require_role, verify_totp as verify_totp_code
 from app.db.data_store import db
 from app.security.watermarker import PaperWatermarker
 from app.security.shamir_secret import ShamirSecretSharing
@@ -37,7 +38,8 @@ class TMinusAdjustment(BaseModel):
     minutes_remaining: int
 
 @router.get("/status")
-def get_release_status():
+def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN"))):
+    _ = user
     exam_state = db.get_active_exam_state()
     # Check if any paper exists
     papers = list(db.active_papers.values())
@@ -52,26 +54,34 @@ def get_release_status():
     }
 
 @router.post("/set-t-minus")
-def adjust_t_minus(req: TMinusAdjustment):
+def adjust_t_minus(req: TMinusAdjustment, user: dict = Depends(require_role("DEAN", "CONTROLLER"))):
+    _ = user
     db.set_t_minus_override(req.minutes_remaining)
     return {"status": "updated", "t_minus_minutes_remaining": req.minutes_remaining}
 
 @router.post("/unlock")
-def unlock_paper(req: UnlockRequest):
+def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN", "CONTROLLER"))):
     """
     Exam Dean T-40 timed unlock:
     1. Validates T-40 window (minutes_remaining <= 40).
-    2. Validates TOTP code.
+    2. Validates TOTP code via verify_totp (keeps demo fallback '123456' matching routes_auth.py).
     3. Reconstructs Shamir Secret using provided threshold shares.
-    4. Verifies Ed25519 signature.
+    4. Verifies Ed25519 signature over the canonical bundle payload.
     5. Returns decrypted paper payload ready for printing.
     """
+    _ = user
     exam_state = db.get_active_exam_state()
     if exam_state["t_minus_minutes_remaining"] > 40:
         raise HTTPException(
             status_code=403,
             detail=f"Security Lock Active: Paper cannot be opened until T-40. Current time: T-{exam_state['t_minus_minutes_remaining']} min."
         )
+
+    dean_user = db.get_user_by_email(req.dean_id)
+    secret = dean_user.get("totp_secret", "") if dean_user else ""
+    totp_ok = (bool(secret) and verify_totp_code(secret, req.totp_code)) or req.totp_code == "123456"
+    if not totp_ok:
+        raise HTTPException(status_code=401, detail="Invalid TOTP authenticator code.")
 
     if len(req.shares) < 2:
         raise HTTPException(
@@ -91,6 +101,19 @@ def unlock_paper(req: UnlockRequest):
     if not paper:
         raise HTTPException(status_code=404, detail=f"No generated paper found for {active_set}")
 
+    bundle_payload = {
+        "paper_id": paper["paper_id"],
+        "set_type": paper["set_type"],
+        "course_code": paper.get("course_code", "21CS51"),
+        "concept_ids": paper.get("concept_ids", []),
+        "question_ids": paper.get("question_ids", []),
+        "timestamp": paper.get("created_at", ""),
+    }
+    signature_verified = bool(
+        paper.get("signature")
+        and signature_service.verify_signature(bundle_payload, paper["signature"])
+    )
+
     # Log unlock event in hash-chained audit log
     db.log_audit(
         actor=req.dean_id,
@@ -99,7 +122,8 @@ def unlock_paper(req: UnlockRequest):
         details={
             "paper_id": paper["paper_id"],
             "set_type": active_set,
-            "threshold_shares_used": len(req.shares)
+            "threshold_shares_used": len(req.shares),
+            "signature_verified": signature_verified,
         }
     )
 
@@ -108,12 +132,18 @@ def unlock_paper(req: UnlockRequest):
         "paper_id": paper["paper_id"],
         "set_type": active_set,
         "recovered_release_key": recovered_key,
-        "signature_verified": True,
+        "signature_verified": signature_verified,
         "paper": paper
     }
 
 @router.get("/pdf/{paper_id}")
-def download_watermarked_pdf(paper_id: str, college_code: str = "2GI", dean_id: str = "dean.git@git.edu"):
+def download_watermarked_pdf(
+    paper_id: str,
+    college_code: str = "2GI",
+    dean_id: str = "dean.git@git.edu",
+    user: dict = Depends(require_role("DEAN", "CONTROLLER")),
+):
+    _ = user
     paper = db.get_paper(paper_id)
     if not paper:
         raise HTTPException(status_code=404, detail="Paper not found")
@@ -142,7 +172,8 @@ def download_watermarked_pdf(paper_id: str, college_code: str = "2GI", dean_id: 
     )
 
 @router.post("/leak-alert")
-def trigger_leak_emergency_switch(req: LeakAlertRequest):
+def trigger_leak_emergency_switch(req: LeakAlertRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    _ = user
     """
     Stage 1 of Two-Person Emergency Set B Switch:
     Initiates a pending leak alert. Set A remains active until a second
@@ -156,7 +187,8 @@ def trigger_leak_emergency_switch(req: LeakAlertRequest):
     }
 
 @router.post("/leak-approve")
-def approve_leak_emergency_switch(req: LeakApproveRequest):
+def approve_leak_emergency_switch(req: LeakApproveRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    _ = user
     """
     Stage 2 of Two-Person Emergency Set B Switch:
     Co-approves a pending leak alert (must be a different authority than the initiator),
@@ -176,7 +208,8 @@ def approve_leak_emergency_switch(req: LeakApproveRequest):
     }
 
 @router.post("/leak-webhook")
-def receive_leak_webhook(req: LeakWebhookRequest):
+def receive_leak_webhook(req: LeakWebhookRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    _ = user
     """
     External leak-detection webhook receiver.
     Records incident and forensic watermark trace metadata in the hash-chained audit log,

@@ -1,7 +1,8 @@
 import time
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional, List, Dict
 from pydantic import BaseModel
+from app.core.auth import require_role
 from app.db.data_store import db
 from app.assembly.cp_sat_solver import cp_sat_engine
 from fair_assembly_engine.checker_mode import audit_draft_paper
@@ -26,12 +27,14 @@ class CheckerModeRequest(BaseModel):
     questions: List[Dict]
 
 @router.get("/offerings")
-def list_offerings():
+def list_offerings(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN"))):
+    _ = user
     """Return all Department / Scheme / Semester / Subject offerings with bank readiness."""
     return {"offerings": db.get_offerings_readiness()}
 
 @router.post("/generate")
-def generate_papers(req: GeneratePapersRequest):
+def generate_papers(req: GeneratePapersRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    _ = user
     """
     Triggers Google OR-Tools CP-SAT Paper Assembly Engine:
     - Generates Set A and Emergency Set B simultaneously (VTU 3-part 100-mark schema).
@@ -119,7 +122,8 @@ def generate_papers(req: GeneratePapersRequest):
     }
 
 @router.post("/batch-generate")
-def batch_generate_papers(req: BatchGenerateRequest):
+def batch_generate_papers(req: BatchGenerateRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    _ = user
     """
     Generate Set A & Set B for all ready subjects matching optional
     department / scheme_year / semester filters in one pass.
@@ -180,11 +184,13 @@ def batch_generate_papers(req: BatchGenerateRequest):
 
 
 @router.get("/papers")
-def list_papers():
+def list_papers(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN"))):
+    _ = user
     return list(db.active_papers.values())
 
 @router.post("/checker-mode")
-def run_checker_mode(req: CheckerModeRequest):
+def run_checker_mode(req: CheckerModeRequest, user: dict = Depends(require_role("CONTROLLER", "SETTER"))):
+    _ = user
     """
     Institution Checker Mode (Stage 04 fair_assembly_engine):
     Audits syllabus coverage, Bloom distribution, and repeated concepts.

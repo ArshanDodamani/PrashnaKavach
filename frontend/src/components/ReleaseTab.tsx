@@ -42,9 +42,18 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
     }
   }
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     if (!activePaper) return
-    window.open(`/api/release/pdf/${activePaper.paper_id}?college_code=${currentUser?.college_code || '2GI'}&dean_id=${currentUser?.email || 'dean.git@git.edu'}`, '_blank')
+    setError(null)
+    try {
+      await api.downloadWatermarkedPdf(
+        activePaper.paper_id,
+        currentUser?.college_code || '2GI',
+        currentUser?.email || 'dean.git@git.edu'
+      )
+    } catch (err: any) {
+      setError(err?.message || 'PDF download failed')
+    }
   }
 
   return (

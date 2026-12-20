@@ -16,6 +16,8 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
   const [approvalNotes, setApprovalNotes] = useState('Verified incident telemetry; authorizing Set B failover.')
   const [triggering, setTriggering] = useState(false)
   const [approving, setApproving] = useState(false)
+  const [webhookSending, setWebhookSending] = useState(false)
+  const [webhookStatus, setWebhookStatus] = useState<{ status: string; incident_id?: string; message?: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const setA = papers.find(p => p.set_type === 'SET A')
@@ -49,6 +51,31 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
       setError(err.message || 'Two-person co-approval failed')
     } finally {
       setApproving(false)
+    }
+  }
+
+  const handleWebhookTest = async () => {
+    setWebhookSending(true)
+    setError(null)
+    setWebhookStatus(null)
+    try {
+      const incidentId = `INC-${Math.floor(1000 + Math.random() * 9000)}`
+      const res = await api.triggerLeakWebhook({
+        source: 'SOCIAL_MONITOR_BOT',
+        incident_id: incidentId,
+        paper_id: setA?.paper_id,
+        center_code: '2GI',
+        watermark_trace: '2GI-WM-TRACE',
+        severity: 'HIGH',
+        details: reason,
+        auto_stage_alert: true
+      })
+      setWebhookStatus({ status: res.status, incident_id: res.incident_id || incidentId, message: res.message })
+      onStateRefresh()
+    } catch (err: any) {
+      setError(err.message || 'Leak webhook call failed')
+    } finally {
+      setWebhookSending(false)
     }
   }
 
@@ -201,6 +228,26 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
             </div>
           </div>
         )}
+        {/* Automated Leak-Detection Webhook Trigger */}
+        <div className="pt-3 border-t border-[#F1F5F9] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="text-[#64748B]">
+            <span className="font-semibold text-[#192B45]">Automated Leak Webhook</span>
+            <span className="ml-2 font-mono text-[11px]">POST /api/release/leak-webhook</span>
+            {webhookStatus && (
+              <span className="ml-2 px-2 py-0.5 rounded bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] font-mono text-[10px] font-semibold">
+                {webhookStatus.status} · {webhookStatus.incident_id}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleWebhookTest}
+            disabled={webhookSending || examState?.leak_alert_active}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] text-[#192B45] font-medium text-xs transition disabled:opacity-50"
+          >
+            {webhookSending ? 'Sending Webhook...' : 'Simulate External Webhook'}
+          </button>
+        </div>
       </div>
 
       {/* Disjointness Proof (Set A ∩ Set B = ∅) */}

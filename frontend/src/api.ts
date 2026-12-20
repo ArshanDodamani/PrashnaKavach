@@ -254,6 +254,46 @@ export const api = {
     return res.json()
   },
 
+  async triggerLeakWebhook(payload: {
+    source: string
+    incident_id?: string
+    paper_id?: string
+    center_code?: string
+    watermark_trace?: string
+    severity?: string
+    details: string
+    auto_stage_alert?: boolean
+  }) {
+    const res = await fetch(`${BASE_URL}/release/leak-webhook`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Webhook trigger failed')
+    }
+    return res.json()
+  },
+
+  async downloadWatermarkedPdf(paperId: string, collegeCode: string, deanId: string) {
+    const token = localStorage.getItem('pk_token')
+    const headers: Record<string, string> = {}
+    if (token) headers['Authorization'] = `Bearer ${token}`
+    const params = new URLSearchParams({ college_code: collegeCode, dean_id: deanId })
+    const res = await fetch(`${BASE_URL}/release/pdf/${paperId}?${params.toString()}`, {
+      headers
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || `PDF download failed (${res.status})`)
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  },
+
   async approveLeakSwitch(approver: string, notes: string = '') {
     const res = await fetch(`${BASE_URL}/release/leak-approve`, {
       method: 'POST',

@@ -95,3 +95,26 @@ Implement `EnvelopeEncryptionService`:
 - [ ] `test_aes_envelope_encryption`: `ciphertext != plaintext`, round-trip decryption matches exact input.
 - [ ] `test_aad_tamper_fails`: decrypting with wrong `associated_data` raises `InvalidTag`.
 - [ ] `test_db_zero_plaintext`: querying `QuestionModel` directly from SQLite shows no plaintext on disk; `get_questions(decrypt_for_display=False)` masks text.
+
+---
+
+## 5. Completed Work Log & Verification
+
+### Isolated PaddleOCR Ingestion Pipeline (committed `d0c09f1`, pushed to `origin/main`)
+- [x] Built the isolated Python 3.11 OCR sidecar (`ocr_service/app.py`, `ocr_service/ocr_extractor.py`, `ocr_service/vtu_question_parser.py`, `ocr_service/requirements-ocr.txt`) pinned to `paddlepaddle==3.2.2` to avoid PIR-to-oneDNN crashes on Windows CPU.
+- [x] Tuned CPU inference (`PPStructureV3` + `PP-OCRv5_mobile_det/rec`, `enable_mkldnn=True`, disabled unused formula/table/chart/unwarp passes), cutting warm page scan time from over 3 minutes to ~3.3s per page.
+- [x] Added backend proxy and confirmation routes (`backend/app/api/routes_ocr.py`, mounted in `backend/app/main.py`) with offline unit tests (`backend/tests/test_routes_ocr.py`, `ocr_service/test_ocr_service.py`).
+- [x] Built the upload and review UI (`frontend/src/components/OcrUploadTab.tsx`, wired through `Header.tsx`, `App.tsx`, `api.ts`, and `types.ts`) with click-to-zoom crop preview, editing, merge/delete, marks validation, and failed-row retry.
+- [x] Updated `start.ps1` for one-command multi-service launch (with non-blocking fallback if `.venv-ocr` is missing), `.gitignore`, and `README.md` (`Local OCR Ingestion Setup (Optional)`).
+
+### Phase 1 Gap Closure: Security, RBAC & Missing UI Panels
+- [x] **Real TOTP & Ed25519 verification (`backend/app/api/routes_release.py`):** Enforced `verify_totp(...)` on `POST /api/release/unlock` (HTTP `401` on invalid OTP; keeps `"123456"` demo fallback) and replaced hardcoded `"signature_verified": True` with real `signature_service.verify_signature(...)`.
+- [x] **Backend RBAC guards across routers:** Enforced `Depends(require_role(...))` across `routes_assembly.py`, `routes_questions.py`, `routes_release.py`, `routes_syllabus.py`, and `routes_audit.py` (keeping `routes_ocr.py` on `SETTER`, `CONTROLLER`).
+- [x] **Authenticated frontend API calls (`frontend/src/api.ts`, `App.tsx`, `ReleaseTab.tsx`):** Switched watermarked PDF download to `fetch` + `Authorization: Bearer` + Blob URL, and skipped pre-login calls when no token is stored.
+- [x] **Automated Leak Webhook UI (`frontend/src/components/EmergencyTab.tsx`):** Wired `POST /api/release/leak-webhook` with returned status and `incident_id`.
+- [x] **Institution Checker Mode UI (`frontend/src/components/AssemblyTab.tsx`):** Wired `POST /api/assembly/checker-mode` showing compliance status, audited question count, and duplicate concepts.
+
+### Verification & Tests
+- [x] Backend `pytest tests/ -v`: 22 passed (including `test_rbac_blocks_unauthenticated_requests` and `test_unlock_rejects_invalid_totp`).
+- [x] Frontend `npx tsc --noEmit && npm run build`: 0 errors.
+- [x] Note: a whole-frontend UI redesign experiment was tested on `backup/pre-ui-polish` (`559d48a`) and intentionally reverted to keep the original UI clean for the December 22 demo.

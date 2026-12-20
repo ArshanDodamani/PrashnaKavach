@@ -43,10 +43,19 @@ export function App() {
         api.getPapers(),
         api.getReleaseStatus()
       ])
-      setPapers(pList)
-      setExamState(rStatus.exam_state)
+      if (!Array.isArray(pList) || !rStatus?.exam_state) {
+        api.logout()
+        setCurrentUser(null)
+        setPapers([])
+        setExamState(null)
+      } else {
+        setPapers(pList)
+        setExamState(rStatus.exam_state)
+      }
     } catch (err) {
       console.error('Failed to load initial data:', err)
+      api.logout()
+      setCurrentUser(null)
     } finally {
       setLoading(false)
     }
@@ -58,8 +67,8 @@ export function App() {
         api.getPapers(),
         api.getReleaseStatus()
       ])
-      setPapers(pList)
-      setExamState(rStatus.exam_state)
+      if (Array.isArray(pList)) setPapers(pList)
+      if (rStatus?.exam_state) setExamState(rStatus.exam_state)
     } catch (err) {
       console.error(err)
     }
@@ -95,11 +104,10 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center text-[#64748B] text-xs font-mono">
-        <div className="bg-white p-8 rounded-xl border border-[#E2E8F0] shadow-subtle text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-[#465CC8] border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="font-sans font-medium text-[#192B45]">Initializing PrashnaKavach Core Engines...</p>
-          <p className="text-[11px] text-[#64748B]">Verifying AES-256-GCM sealed question bank & CP-SAT solver</p>
+      <div className="min-h-screen bg-white flex items-center justify-center text-zinc-500 text-xs font-mono">
+        <div className="bg-white p-6 rounded-md border border-zinc-200 text-center space-y-2.5">
+          <div className="w-6 h-6 border-2 border-[#0F172A] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="font-sans font-medium text-[#0F172A]">Initializing PrashnaKavach...</p>
         </div>
       </div>
     )
@@ -119,7 +127,7 @@ export function App() {
   const isAuthorized = allowedTabs.includes(effectiveTab)
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] text-[#192B45] flex flex-col font-sans">
+    <div className="min-h-screen bg-white text-[#0F172A] flex flex-col font-sans">
       <Header
         currentUser={currentUser}
         examState={examState}
@@ -130,22 +138,19 @@ export function App() {
         onLogout={handleLogout}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
         {!isAuthorized ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-8 text-center max-w-lg mx-auto my-12 space-y-4 shadow-subtle">
-            <div className="w-12 h-12 rounded-xl bg-[#FDF6EC] border border-[#F5D6A5] flex items-center justify-center mx-auto text-[#D99532]">
-              <ShieldAlert className="w-6 h-6 stroke-[2]" />
-            </div>
+          <div className="bg-white border border-zinc-200 rounded-md p-6 text-center max-w-md mx-auto my-12 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-[#192B45]">Role Clearance Restricted</h2>
-              <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
+              <h2 className="text-sm font-semibold text-[#0F172A]">Role Clearance Restricted</h2>
+              <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
                 This section is not part of the <strong>{currentUser.role}</strong> role.
               </p>
             </div>
-            <div className="pt-2 flex justify-center gap-3">
+            <div className="pt-1 flex justify-center">
               <button
                 onClick={() => setActiveTab(getDefaultTabForRole(currentUser.role))}
-                className="px-4 py-2 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-xs text-white font-medium transition shadow-subtle"
+                className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] text-xs text-white font-medium transition"
               >
                 Return to My Portal
               </button>
@@ -193,13 +198,13 @@ export function App() {
         onClose={() => setBankModalOpen(false)}
       />
 
-      <footer className="border-t border-[#E2E8F0] bg-white py-5 text-center text-xs text-[#64748B]">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="font-medium text-[#192B45]">
-            PrashnaKavach · 5th Semester CSE Mini Project · KLS Gogte Institute of Technology
+      <footer className="border-t border-zinc-200 bg-[#F8FAFC] py-4 text-xs text-zinc-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p className="font-medium text-[#0F172A]">
+            PrashnaKavach · KLS Gogte Institute of Technology, Belagavi
           </p>
-          <p className="text-[11px] text-[#64748B]">
-            KLS Gogte Institute of Technology · Guide: Prof. Pavan Korlahalli
+          <p className="text-[11px] text-zinc-500 font-mono">
+            Dept. of CSE · 22CS51 Examination System
           </p>
         </div>
       </footer>

@@ -60,54 +60,50 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
   })
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F1A2A]/40 backdrop-blur-sm">
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden shadow-dropdown">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+      <div className="bg-white border border-zinc-200 rounded-md w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] flex items-center justify-center text-[#465CC8]">
-              <Database className="w-5 h-5 stroke-[2.2]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#192B45]">
-                Sealed Question Bank Repository
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                NIST AES-256-GCM envelope encryption with distinct per-question DEKs.
-              </p>
-            </div>
+        <div className="p-5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
+              <Database className="w-4 h-4 text-zinc-500" />
+              <span>Sealed Question Bank Repository</span>
+            </h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              NIST AES-256-GCM envelope encryption with distinct per-question DEKs.
+            </p>
           </div>
 
           <div className="flex items-center gap-3">
             {/* Toggle DB Admin vs Authorized RAM view */}
-            <div className="inline-flex bg-[#F4F6FA] p-1 rounded-lg border border-[#E2E8F0] text-xs">
+            <div className="inline-flex bg-[#F8FAFC] p-1 rounded border border-zinc-200 text-xs">
               <button
                 onClick={() => setDecrypt(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded font-medium transition ${
                   !decrypt
-                    ? 'bg-white text-[#192B45] shadow-sm font-semibold'
-                    : 'text-[#64748B] hover:text-[#192B45]'
+                    ? 'bg-[#0F172A] text-white'
+                    : 'text-zinc-600 hover:text-[#0F172A]'
                 }`}
               >
-                <Lock className="w-3.5 h-3.5 text-[#D99532]" />
+                <Lock className="w-3.5 h-3.5" />
                 <span>DB Admin View (Ciphertext)</span>
               </button>
               <button
                 onClick={() => setDecrypt(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded font-medium transition ${
                   decrypt
-                    ? 'bg-white text-[#168477] shadow-sm font-semibold'
-                    : 'text-[#64748B] hover:text-[#192B45]'
+                    ? 'bg-[#0F172A] text-white'
+                    : 'text-zinc-600 hover:text-[#0F172A]'
                 }`}
               >
-                <Unlock className="w-3.5 h-3.5 text-[#168477]" />
+                <Unlock className="w-3.5 h-3.5" />
                 <span>Authorized View (Decrypted)</span>
               </button>
             </div>
 
             <button
               onClick={onClose}
-              className="p-1.5 text-[#64748B] hover:text-[#192B45] hover:bg-[#F4F6FA] rounded-lg transition"
+              className="p-1.5 text-zinc-500 hover:text-[#0F172A] hover:bg-zinc-100 rounded transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -115,42 +111,42 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Security Zero-Plaintext & Syllabus Version Banner */}
-        <div className="px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between text-xs font-mono text-[#64748B] gap-2">
+        <div className="px-5 py-2.5 bg-[#F8FAFC] border-b border-zinc-200 flex flex-wrap items-center justify-between text-xs font-mono text-zinc-500 gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#168477]"></span>
-            <span>Syllabus v{syllabusVersion} · Pending Re-validation: <strong className="text-[#192B45]">{revalPending}</strong></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+            <span>Syllabus v{syllabusVersion} · Pending Re-validation: <strong className="text-[#0F172A]">{revalPending}</strong></span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={handleBumpSyllabus}
-              className="px-2.5 py-1 rounded bg-white border border-[#E2E8F0] hover:border-[#465CC8] text-[#192B45] text-[11px] font-sans font-medium transition"
+              className="px-2.5 py-1 rounded bg-white border border-zinc-300 hover:bg-zinc-50 text-[#0F172A] text-[11px] font-sans font-medium transition"
             >
               Bump Syllabus Version
             </button>
             <button
               onClick={handleRevalidate}
-              className="px-2.5 py-1 rounded bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-[11px] font-sans font-medium transition"
+              className="px-2.5 py-1 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-sans font-medium transition"
             >
               Re-validate Bank
             </button>
           </div>
         </div>
         {revalStatus && (
-          <div className="px-6 py-2 bg-[#E6F5F3] border-b border-[#A7DCD6] text-xs text-[#168477] font-medium">
+          <div className="px-5 py-2 bg-emerald-50/50 border-b border-zinc-200 text-xs text-emerald-700 font-medium">
             {revalStatus}
           </div>
         )}
 
         {/* Search & Filter Toolbar */}
-        <div className="px-6 py-3 bg-white border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-2 flex-1 max-w-md bg-[#F4F6FA] border border-[#E2E8F0] rounded-lg px-3 py-1.5 focus-within:border-[#465CC8] focus-within:bg-white transition">
-            <Search className="w-4 h-4 text-[#94A3B8]" />
+        <div className="px-5 py-3 bg-white border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2 flex-1 max-w-md bg-white border border-zinc-300 rounded px-3 py-1.5 focus-within:border-[#1D4ED8] transition">
+            <Search className="w-4 h-4 text-zinc-400" />
             <input
               type="text"
               placeholder="Search by ID, concept or keyword..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-transparent text-xs text-[#192B45] outline-none placeholder-[#94A3B8]"
+              className="w-full bg-transparent text-xs text-[#0F172A] outline-none placeholder-zinc-400"
             />
           </div>
 
@@ -158,7 +154,7 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
             <select
               value={filterModule}
               onChange={(e) => setFilterModule(Number(e.target.value))}
-              className="bg-[#F4F6FA] border border-[#E2E8F0] rounded-lg px-3 py-1.5 text-xs text-[#192B45] outline-none focus:border-[#465CC8]"
+              className="bg-white border border-zinc-300 rounded px-3 py-1.5 text-xs text-[#0F172A] outline-none focus:border-[#1D4ED8]"
             >
               <option value={0}>All Syllabus Modules (M1–M5)</option>
               <option value={1}>Module 1: Project &amp; Risk Management</option>
@@ -167,56 +163,56 @@ export const BankModal: React.FC<BankModalProps> = ({ isOpen, onClose }) => {
               <option value={4}>Module 4: Software Testing</option>
               <option value={5}>Module 5: BVA &amp; Equivalence Class Testing</option>
             </select>
-            <span className="text-[#64748B] font-mono text-[11px]">
+            <span className="text-zinc-500 font-mono text-[11px]">
               Showing {filtered.length} of {questions.length} questions
             </span>
           </div>
         </div>
 
         {/* Questions List */}
-        <div className="flex-1 overflow-y-auto p-6 divide-y divide-[#F1F5F9] space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 divide-y divide-zinc-200 space-y-4">
           {filtered.map((q) => (
             <div key={q.id} className="pt-4 first:pt-0 space-y-2 text-xs">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className="font-bold text-[#465CC8] bg-[#EEF2FF] border border-[#C7D2FE] px-2 py-0.5 rounded">
+                  <span className="font-semibold text-[#0F172A] bg-zinc-50 border border-zinc-200 px-2 py-0.5 rounded">
                     {q.id}
                   </span>
-                  <span className="bg-[#F4F6FA] text-[#192B45] px-1.5 py-0.5 rounded font-semibold border border-[#E2E8F0]">
+                  <span className="bg-zinc-50 text-[#0F172A] px-1.5 py-0.5 rounded font-semibold border border-zinc-200">
                     M{q.module_no}
                   </span>
-                  <span className="text-[#168477] font-semibold">{q.co}</span>
+                  <span className="text-emerald-700 font-semibold">{q.co}</span>
                   <span>·</span>
-                  <span className="text-[#465CC8] font-semibold">{q.bloom}</span>
+                  <span className="text-[#0F172A] font-semibold">{q.bloom}</span>
                   <span>·</span>
-                  <span className="text-[#64748B]">{q.difficulty_label} ({q.calibrated_difficulty})</span>
+                  <span className="text-zinc-500">{q.difficulty_label} ({q.calibrated_difficulty})</span>
                   {q.needs_revalidation && (
-                    <span className="text-[#D99532] bg-[#FDF6EC] border border-[#F5D6A5] px-1.5 py-0.5 rounded font-semibold">
+                    <span className="text-amber-700 bg-zinc-50 border border-zinc-200 px-1.5 py-0.5 rounded font-semibold">
                       Needs Re-validation
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#64748B]">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500">
                   <span>{q.concept_cluster_id}</span>
-                  <span className="font-semibold text-[#192B45]">[{q.marks}M]</span>
+                  <span className="font-semibold text-[#0F172A]">[{q.marks}M]</span>
                 </div>
               </div>
 
               {/* Text content - either encrypted ciphertext or decrypted plain text */}
               <p className={`text-xs leading-relaxed ${
                 !decrypt
-                  ? 'font-mono text-[#64748B] bg-[#F8FAFC] p-2.5 rounded border border-[#E2E8F0] break-all select-all'
-                  : 'text-[#192B45]'
+                  ? 'font-mono text-zinc-500 bg-zinc-50 p-2.5 rounded border border-zinc-200 break-all select-all'
+                  : 'text-[#0F172A]'
               }`}>
                 {q.text}
               </p>
 
               {/* Ciphertext metadata */}
               {q.encrypted_payload && !decrypt && (
-                <div className="text-[10px] text-[#94A3B8] font-mono flex flex-wrap items-center gap-3">
+                <div className="text-[10px] text-zinc-400 font-mono flex flex-wrap items-center gap-3">
                   <span>Nonce: {q.encrypted_payload.nonce.slice(0, 12)}...</span>
                   <span>Wrapped DEK: {q.encrypted_payload.wrapped_dek.slice(0, 16)}...</span>
-                  <span className="text-[#168477] font-semibold">AES-256-GCM / 128-bit Tag</span>
+                  <span className="text-emerald-700 font-semibold">AES-256-GCM / 128-bit Tag</span>
                 </div>
               )}
             </div>

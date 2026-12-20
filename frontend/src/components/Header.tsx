@@ -1,5 +1,5 @@
 import React from 'react'
-import { Shield, Clock, AlertTriangle, Key, UserCheck, Database, LogOut, ArrowRightLeft, Lock, FileCheck2 } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { User, ExamState } from '../types'
 
 interface HeaderProps {
@@ -21,13 +21,6 @@ export const Header: React.FC<HeaderProps> = ({
   onSwitchRole,
   onLogout
 }) => {
-  // Role-based badge styling
-  const roleBadgeStyle = {
-    CONTROLLER: 'bg-[#EEF2FF] border-[#C7D2FE] text-[#465CC8]',
-    SETTER: 'bg-[#E6F5F3] border-[#A7DCD6] text-[#168477]',
-    DEAN: 'bg-[#F1F5F9] border-[#CBD5E1] text-[#192B45]'
-  }[currentUser?.role || 'CONTROLLER']
-
   const roleLabel = {
     CONTROLLER: 'Exam Controller',
     SETTER: 'Faculty Setter',
@@ -37,120 +30,134 @@ export const Header: React.FC<HeaderProps> = ({
   const allTabs = [
     { id: 'authoring', label: 'Author Question', allowedRoles: ['SETTER'] },
     { id: 'ocr_ingest', label: 'OCR Scan & Ingest', allowedRoles: ['SETTER'] },
-    { id: 'assembly', label: 'Paper Assembly & Pipeline', allowedRoles: ['CONTROLLER'] },
+    { id: 'assembly', label: 'Paper Assembly', allowedRoles: ['CONTROLLER'] },
     { id: 'emergency', label: 'Leak Response (Set B)', allowedRoles: ['CONTROLLER'] },
     { id: 'release', label: 'T-40 Release & Print', allowedRoles: ['DEAN'] },
     { id: 'audit', label: 'Audit Trail', allowedRoles: ['CONTROLLER', 'DEAN'] },
   ]
 
+  const visibleTabs = currentUser
+    ? allTabs.filter(t => t.allowedRoles.includes(currentUser.role))
+    : allTabs
+
   const tMinus = examState?.t_minus_minutes_remaining ?? 38
   const isWindowOpen = tMinus <= 40
+  const activeSet = examState?.active_released_set || 'SET A'
 
   return (
-    <header className="border-b border-[#E2E8F0] bg-white sticky top-0 z-40 shadow-subtle">
+    <header className="border-b border-zinc-200 bg-white sticky top-0 z-40">
       {/* Emergency Alert Banner */}
       {examState?.leak_alert_active && (
-        <div className="bg-[#FDF2F2] border-b border-[#F5C2C2] px-4 py-2 text-xs text-[#C44747] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-medium">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-[#C44747]" />
-            <span className="font-bold uppercase tracking-wide">Security Emergency Active:</span>
-            <span>Set A Compromised & Revoked. Emergency Set B Activated University-Wide.</span>
+        <div className="bg-[#FEF2F2] border-b border-red-200 px-4 sm:px-6 py-2 text-xs text-red-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
+            <span className="font-semibold uppercase tracking-wide">Security Emergency Active:</span>
+            <span>Set A revoked. Emergency Set B activated across all examination centers.</span>
           </div>
-          <span className="bg-white border border-[#F5C2C2] px-2 py-0.5 rounded text-[10px] font-mono font-semibold">
-            INCIDENT CODE: PK-LEAK-SEC
+          <span className="font-mono text-[11px] font-semibold text-red-900">
+            PK-LEAK-SEC
           </span>
         </div>
       )}
 
       {/* Main Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
         {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] flex items-center justify-center text-[#465CC8]">
-            <Shield className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <div>
-            <span className="font-bold text-base text-[#192B45] tracking-tight block leading-tight">
-              PrashnaKavach
-            </span>
-            <span className="text-[11px] text-[#64748B]">
-              KLS GIT Examination Portal
-            </span>
-          </div>
+        <div className="flex items-baseline gap-2.5">
+          <span className="font-serif font-normal text-xl leading-none text-[#0F172A] tracking-tight">
+            PrashnaKavach
+          </span>
+          <span className="h-3.5 w-px bg-zinc-200 self-center hidden sm:inline-block" />
+          <span className="text-xs text-zinc-500 hidden sm:inline">
+            KLS GIT Examination Portal
+          </span>
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Compact Status Pill */}
-          <div className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium ${
-            isWindowOpen
-              ? 'bg-[#E6F5F3] border-[#A7DCD6] text-[#168477]'
-              : 'bg-[#FDF6EC] border-[#F5D6A5] text-[#D99532]'
-          }`}>
-            <Clock className="w-3.5 h-3.5" />
-            <span className="font-mono font-semibold">T-{tMinus}m</span>
-            <span className="text-[#CBD5E1]">|</span>
-            <span className="font-mono font-semibold">{examState?.active_released_set || 'SET A'}</span>
-          </div>
+        {/* Status & Controls */}
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          {/* Distinct Monospace Timelock Indicator */}
+          <span
+            className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded border ${
+              isWindowOpen
+                ? 'bg-[#F8FAFC] border-zinc-200 text-[#0F172A]'
+                : 'bg-[#F8FAFC] border-zinc-200 text-zinc-600'
+            }`}
+          >
+            T-{tMinus}m · {isWindowOpen ? 'OPEN' : 'LOCKED'}
+          </span>
 
-          {/* Encrypted Bank Button (Controller only) */}
-          {currentUser?.role === 'CONTROLLER' && (
-            <button
-              onClick={onOpenBankModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#E2E8F0] hover:border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#192B45] font-medium transition"
-            >
-              <Database className="w-3.5 h-3.5 text-[#465CC8]" />
-              <span>Encrypted Bank</span>
-            </button>
-          )}
+          {/* Active Set Status with 6px dot */}
+          <span className="inline-flex items-center gap-1.5 text-xs text-zinc-700 font-medium">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                activeSet === 'SET B' ? 'bg-red-600' : 'bg-emerald-600'
+              }`}
+            />
+            <span className="font-mono text-[11px] font-semibold">{activeSet}</span>
+          </span>
 
-          {/* User Profile & Role Switch */}
-          <div className="flex items-center gap-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-1.5">
-            <UserCheck className="w-4 h-4 text-[#465CC8] shrink-0" />
-            <span className="text-xs font-semibold text-[#192B45] truncate max-w-[140px]">
+          <span className="h-4 w-px bg-zinc-200" />
+
+          <button
+            onClick={onOpenBankModal}
+            className="text-xs text-zinc-700 hover:text-[#1D4ED8] font-medium transition"
+          >
+            Encrypted Bank
+          </button>
+
+          <span className="h-4 w-px bg-zinc-200" />
+
+          <div className="flex items-center gap-1.5 text-zinc-700">
+            <span className="font-medium text-[#0F172A] truncate max-w-[140px]">
               {currentUser?.name || 'User'}
             </span>
-            <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${roleBadgeStyle}`}>
-              {roleLabel}
-            </span>
+            <span className="text-zinc-400">·</span>
+            <span className="text-zinc-500">{roleLabel}</span>
+            {currentUser?.college_code && (
+              <span className="font-mono text-[11px] text-zinc-500">
+                ({currentUser.college_code})
+              </span>
+            )}
           </div>
+
+          <span className="h-4 w-px bg-zinc-200" />
 
           <button
             onClick={onSwitchRole}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-medium text-[#192B45] hover:text-[#465CC8] transition"
+            className="text-xs text-zinc-600 hover:text-[#0F172A] font-medium transition"
           >
-            <ArrowRightLeft className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Switch Role</span>
+            Switch Role
           </button>
+
+          <span className="h-4 w-px bg-zinc-200" />
 
           <button
             onClick={onLogout}
-            title="Sign Out"
-            className="p-2 rounded-lg bg-white hover:bg-[#FDF2F2] border border-[#E2E8F0] hover:border-[#F5C2C2] text-[#64748B] hover:text-[#C44747] transition"
+            className="text-xs text-zinc-600 hover:text-red-700 font-medium transition"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
           </button>
         </div>
       </div>
 
-      {/* Navigation Modules (Only Tabs Authorized for Current Role) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center gap-4 overflow-x-auto border-t border-[#F1F5F9]">
-        {allTabs
-          .filter(tab => !currentUser || tab.allowedRoles.includes(currentUser.role))
-          .map(tab => {
+      {/* Horizontal Navigation Tabs */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-zinc-200 bg-[#F8FAFC]">
+        {visibleTabs.map(tab => {
+          const isAllowed = currentUser ? tab.allowedRoles.includes(currentUser.role) : true
           const isActive = activeTab === tab.id
 
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-3.5 text-[13px] font-medium border-b-2 whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2.5 text-xs border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 isActive
-                  ? 'border-[#465CC8] text-[#192B45] font-semibold'
-                  : 'border-transparent text-[#64748B] hover:text-[#192B45] hover:border-[#CBD5E1]'
+                  ? 'border-[#0F172A] text-[#0F172A] font-semibold bg-white'
+                  : 'border-transparent text-zinc-600 hover:text-[#0F172A]'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {!isAllowed && <Lock className="w-3 h-3 text-zinc-400" />}
             </button>
           )
         })}

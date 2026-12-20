@@ -54,6 +54,21 @@ class DataStore:
                 db.commit()
 
             if db.query(UserModel).count() > 0:
+                existing_audit = db.query(AuditModel).order_by(AuditModel.block_index.asc()).all()
+                if existing_audit:
+                    audit_logger.chain = [
+                        {
+                            "index": row.block_index,
+                            "timestamp": row.timestamp,
+                            "actor": row.actor,
+                            "role": row.role,
+                            "action": row.action,
+                            "details": json.loads(row.details_json) if row.details_json else {},
+                            "prev_hash": row.prev_hash,
+                            "hash": row.block_hash,
+                        }
+                        for row in existing_audit
+                    ]
                 self._seed_multi_scheme_if_missing(db)
                 return  # Already seeded with 22CS51
 

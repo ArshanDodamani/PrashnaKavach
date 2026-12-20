@@ -3,7 +3,7 @@
 import hashlib
 import json
 import time
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 
 class AuditLogger:
@@ -51,15 +51,22 @@ class AuditLogger:
         self.chain.append(entry)
         return entry
 
-    def verify_integrity(self) -> Dict:
-        if not self.chain:
+    def verify_integrity(self, chain_override: Optional[List[Dict]] = None) -> Dict:
+        chain = chain_override if chain_override is not None else self.chain
+        if not chain:
             return {"valid": False, "error": "Chain is empty"}
-        if self.chain[0]["prev_hash"] != "0" * 64:
+        if chain[0]["prev_hash"] != "0" * 64:
             return {"valid": False, "error": "Invalid genesis prev_hash", "tampered_index": 0}
+        if chain[0]["hash"] != self._compute_hash(chain[0], "0" * 64):
+            return {
+                "valid": False,
+                "error": "Tampered block content at 0",
+                "tampered_index": 0,
+            }
 
-        for i in range(1, len(self.chain)):
-            curr = self.chain[i]
-            prev = self.chain[i - 1]
+        for i in range(1, len(chain)):
+            curr = chain[i]
+            prev = chain[i - 1]
             if curr["prev_hash"] != prev["hash"]:
                 return {
                     "valid": False,
@@ -75,8 +82,8 @@ class AuditLogger:
 
         return {
             "valid": True,
-            "total_blocks": len(self.chain),
-            "latest_hash": self.chain[-1]["hash"],
+            "total_blocks": len(chain),
+            "latest_hash": chain[-1]["hash"],
             "message": "Audit chain cryptographic integrity verified.",
         }
 

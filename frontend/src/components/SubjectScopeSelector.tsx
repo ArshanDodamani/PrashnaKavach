@@ -77,7 +77,7 @@ export const SubjectScopeSelector: React.FC<SubjectScopeSelectorProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-[#F8FAFC] border border-zinc-200 rounded-md p-3.5">
       <div>
         <label className="text-[11px] font-semibold text-[#64748B] block mb-1">
           Department / Branch
@@ -85,7 +85,7 @@ export const SubjectScopeSelector: React.FC<SubjectScopeSelectorProps> = ({
         <select
           value={value.department}
           onChange={(e) => handleDepartmentChange(e.target.value)}
-          className="w-full bg-white border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg px-2.5 py-2 text-xs text-[#192B45] outline-none"
+          className="w-full bg-white border border-zinc-200 focus:border-[#1D4ED8] rounded px-2.5 py-1.5 text-xs text-[#0F172A] outline-none"
         >
           {departments.map((d) => (
             <option key={d} value={d}>
@@ -102,7 +102,7 @@ export const SubjectScopeSelector: React.FC<SubjectScopeSelectorProps> = ({
         <select
           value={value.scheme_year}
           onChange={(e) => handleSchemeChange(Number(e.target.value))}
-          className="w-full bg-white border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg px-2.5 py-2 text-xs text-[#192B45] outline-none"
+          className="w-full bg-white border border-zinc-200 focus:border-[#1D4ED8] rounded px-2.5 py-1.5 text-xs text-[#0F172A] outline-none"
         >
           {schemes.map((s) => (
             <option key={s} value={s}>
@@ -119,7 +119,7 @@ export const SubjectScopeSelector: React.FC<SubjectScopeSelectorProps> = ({
         <select
           value={value.semester}
           onChange={(e) => handleSemesterChange(Number(e.target.value))}
-          className="w-full bg-white border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg px-2.5 py-2 text-xs text-[#192B45] outline-none"
+          className="w-full bg-white border border-zinc-200 focus:border-[#1D4ED8] rounded px-2.5 py-1.5 text-xs text-[#0F172A] outline-none"
         >
           {semesters.map((sem) => (
             <option key={sem} value={sem}>
@@ -136,7 +136,7 @@ export const SubjectScopeSelector: React.FC<SubjectScopeSelectorProps> = ({
         <select
           value={value.course_code}
           onChange={(e) => handleCourseChange(e.target.value)}
-          className="w-full bg-white border border-[#E2E8F0] focus:border-[#465CC8] rounded-lg px-2.5 py-2 text-xs text-[#192B45] outline-none"
+          className="w-full bg-white border border-zinc-200 focus:border-[#1D4ED8] rounded px-2.5 py-1.5 text-xs text-[#0F172A] outline-none"
         >
           {courses.map((c) => (
             <option key={c.course_code} value={c.course_code}>

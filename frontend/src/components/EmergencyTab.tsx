@@ -82,104 +82,105 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
   return (
     <div className="space-y-6">
       {/* Emergency Incident Console */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-4">
+      <div className="bg-white border border-zinc-200 rounded-md p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-200 pb-4">
           <div>
-            <h2 className="text-base font-bold text-[#192B45] flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FDF2F2] border border-[#F5C2C2] flex items-center justify-center text-[#C44747]">
-                <ShieldAlert className="w-4 h-4 stroke-[2.2]" />
-              </div>
+            <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-red-700" />
               <span>Emergency Set B Activation Console</span>
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
-              Automated university-wide paper revocation protocol. Switches active exam paper to non-repeating Set B in under 2 seconds.
+            <p className="text-xs text-zinc-500 mt-1">
+              Two-person revocation protocol to invalidate Set A keys and activate disjoint Set B across centers.
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-medium">
-            <span className="text-[#64748B]">Active Released Paper:</span>
-            <span className={`px-3 py-1 rounded-md font-mono font-bold border ${
+            <span className="text-zinc-500">Active Released Paper:</span>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-mono font-semibold border border-zinc-200 bg-white ${
               examState?.active_released_set === 'SET B'
-                ? 'bg-[#FDF2F2] text-[#C44747] border-[#F5C2C2]'
-                : 'bg-[#EEF2FF] text-[#465CC8] border-[#C7D2FE]'
+                ? 'text-red-700'
+                : 'text-[#0F172A]'
             }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${
+                examState?.active_released_set === 'SET B' ? 'bg-red-600' : 'bg-emerald-600'
+              }`} />
               {examState?.active_released_set || 'SET A'}
             </span>
           </div>
         </div>
 
         {error && (
-          <div className="p-3.5 bg-[#FDF2F2] border border-[#F5C2C2] rounded-lg text-xs text-[#C44747] font-medium">
+          <div className="p-3 bg-red-50/60 border border-red-200 rounded text-xs text-red-700 font-medium">
             {error}
           </div>
         )}
 
         {examState?.leak_alert_active ? (
-          <div className="p-5 bg-[#FDF2F2] border border-[#F5C2C2] rounded-xl text-xs space-y-3">
-            <div className="flex items-center gap-2 text-[#C44747] font-bold text-sm">
-              <AlertTriangle className="w-4 h-4 text-[#C44747]" />
+          <div className="p-5 bg-red-50/50 border border-red-200 rounded-md text-xs space-y-3">
+            <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
+              <AlertTriangle className="w-4 h-4 text-red-700" />
               <span>SET A REVOKED UNIVERSITY-WIDE — EMERGENCY SET B LIVE</span>
             </div>
-            <p className="text-[#192B45] font-medium leading-relaxed">
+            <p className="text-[#0F172A] font-medium leading-relaxed">
               Incident Reason: {examState.leak_incident_report?.details}
             </p>
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#64748B] font-mono pt-2 border-t border-[#F5C2C2]">
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-zinc-500 font-mono pt-2 border-t border-red-200">
               <span>1st Approver: {examState.leak_incident_report?.first_approver || examState.leak_incident_report?.reported_by}</span>
               <span>·</span>
               <span>2nd Approver: {examState.leak_incident_report?.second_approver || 'Co-Approved'}</span>
               <span>·</span>
               <span>Incident Timestamp: {examState.leak_incident_report?.timestamp}</span>
               <span>·</span>
-              <span className="text-[#168477] font-bold">All 220 Examination Centers Switched</span>
+              <span className="text-emerald-700 font-semibold">All 220 Examination Centers Switched</span>
             </div>
           </div>
         ) : isPendingApproval ? (
-          <div className="p-5 bg-[#FDF6EC] border border-[#F5D6A5] rounded-xl text-xs space-y-4">
+          <div className="p-5 bg-amber-50/50 border border-amber-200 rounded-md text-xs space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#D99532] font-bold text-sm">
-                <AlertTriangle className="w-4 h-4 text-[#D99532]" />
+              <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm">
+                <AlertTriangle className="w-4 h-4 text-amber-700" />
                 <span>STAGE 2: PENDING TWO-PERSON CO-APPROVAL</span>
               </div>
-              <span className="text-[11px] font-mono bg-white border border-[#F5D6A5] px-2 py-0.5 rounded text-[#192B45]">
+              <span className="text-[11px] font-mono bg-white border border-zinc-200 px-2 py-0.5 rounded text-[#0F172A]">
                 Set A Still Active Until Co-Approved
               </span>
             </div>
-            <p className="text-[#192B45] leading-relaxed">
+            <p className="text-[#0F172A] leading-relaxed">
               <strong>Initiated By:</strong> {examState?.leak_incident_report?.first_approver || examState?.leak_incident_report?.reported_by} ·{' '}
               <strong>Reason:</strong> {examState?.leak_incident_report?.details}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="font-semibold text-[#192B45] block mb-1">
+                <label className="font-semibold text-[#0F172A] block mb-1">
                   Second Approver Authority (Must Differ from Initiator):
                 </label>
                 <input
                   type="text"
                   value={secondApprover}
                   onChange={(e) => setSecondApprover(e.target.value)}
-                  className="w-full bg-white border border-[#E2E8F0] focus:border-[#C44747] rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
+                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
                 />
               </div>
               <div>
-                <label className="font-semibold text-[#192B45] block mb-1">
+                <label className="font-semibold text-[#0F172A] block mb-1">
                   Co-Approval Verification Notes:
                 </label>
                 <input
                   type="text"
                   value={approvalNotes}
                   onChange={(e) => setApprovalNotes(e.target.value)}
-                  className="w-full bg-white border border-[#E2E8F0] focus:border-[#C44747] rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
+                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
                 />
               </div>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-[#64748B]">
-                Co-approval revokes Set A keys, switches all centers to disjoint Set B, and raises PK-LEAK-SEC.
+              <span className="text-[11px] text-zinc-500">
+                Co-approval revokes Set A keys, switches all centers to disjoint Set B, and raises <span className="font-mono">PK-LEAK-SEC</span>.
               </span>
               <button
                 onClick={handleApprove}
                 disabled={approving || !secondApprover.trim()}
-                className="px-5 py-2.5 rounded-lg bg-[#C44747] hover:bg-[#A83838] text-white font-semibold text-xs transition shadow-subtle flex items-center gap-2 shrink-0 disabled:opacity-50"
+                className="px-4 py-2 rounded bg-red-700 hover:bg-red-800 text-white font-medium text-xs transition flex items-center gap-2 shrink-0 disabled:opacity-50"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 <span>{approving ? 'Activating Set B...' : 'Co-Approve: Revoke Set A & Activate Set B'}</span>
@@ -187,21 +188,21 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
             </div>
           </div>
         ) : (
-          <div className="p-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs space-y-3">
+          <div className="p-5 bg-zinc-50/70 border border-zinc-200 rounded-md text-xs space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="font-semibold text-[#192B45] block mb-1">
+                <label className="font-semibold text-[#0F172A] block mb-1">
                   Initiating Authority (1st Approver):
                 </label>
                 <input
                   type="text"
                   value={reporter}
                   onChange={(e) => setReporter(e.target.value)}
-                  className="w-full bg-white border border-[#E2E8F0] focus:border-[#C44747] rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
+                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="font-semibold text-[#192B45] block mb-1">
+                <label className="font-semibold text-[#0F172A] block mb-1">
                   Incident Simulation Trigger (Stage 1 of 2-Person Protocol):
                 </label>
                 <input
@@ -209,18 +210,18 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="State leak report or incident details..."
-                  className="w-full bg-white border border-[#E2E8F0] focus:border-[#C44747] rounded-lg px-3 py-2 text-xs text-[#192B45] outline-none transition"
+                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
                 />
               </div>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-[#64748B]">
+              <span className="text-[11px] text-zinc-500">
                 Stage 1 records the leak alert; a second independent authority must co-approve before Set A is revoked.
               </span>
               <button
                 onClick={handleTrigger}
                 disabled={triggering}
-                className="px-5 py-2.5 rounded-lg bg-[#D99532] hover:bg-[#B87D24] text-white font-semibold text-xs transition shadow-subtle flex items-center gap-2 shrink-0 disabled:opacity-50"
+                className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white font-medium text-xs transition flex items-center gap-2 shrink-0 disabled:opacity-50"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 <span>{triggering ? 'Initiating Alert...' : 'Initiate Leak Alert (Stage 1)'}</span>
@@ -229,12 +230,12 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
           </div>
         )}
         {/* Automated Leak-Detection Webhook Trigger */}
-        <div className="pt-3 border-t border-[#F1F5F9] flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="text-[#64748B]">
-            <span className="font-semibold text-[#192B45]">Automated Leak Webhook</span>
+        <div className="pt-3 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="text-zinc-500">
+            <span className="font-semibold text-[#0F172A]">Automated Leak Webhook</span>
             <span className="ml-2 font-mono text-[11px]">POST /api/release/leak-webhook</span>
             {webhookStatus && (
-              <span className="ml-2 px-2 py-0.5 rounded bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] font-mono text-[10px] font-semibold">
+              <span className="ml-2 px-2 py-0.5 rounded bg-white border border-zinc-200 text-emerald-700 font-mono text-[10px] font-semibold">
                 {webhookStatus.status} · {webhookStatus.incident_id}
               </span>
             )}
@@ -243,7 +244,7 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
             type="button"
             onClick={handleWebhookTest}
             disabled={webhookSending || examState?.leak_alert_active}
-            className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] text-[#192B45] font-medium text-xs transition disabled:opacity-50"
+            className="px-3 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-[#0F172A] font-medium text-xs transition disabled:opacity-50"
           >
             {webhookSending ? 'Sending Webhook...' : 'Simulate External Webhook'}
           </button>
@@ -251,26 +252,26 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
       </div>
 
       {/* Disjointness Proof (Set A ∩ Set B = ∅) */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-4">
-        <div className="border-b border-[#F1F5F9] pb-3">
-          <h3 className="text-sm font-bold text-[#192B45]">
+      <div className="bg-white border border-zinc-200 rounded-md p-6 space-y-4">
+        <div className="border-b border-zinc-200 pb-3">
+          <h3 className="text-sm font-semibold text-[#0F172A]">
             Mathematical Concept Disjointness Proof (Set A &cap; Set B = &empty;)
           </h3>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <p className="text-xs text-zinc-500 mt-0.5">
             OR-Tools CP-SAT enforces that Set B questions belong to completely distinct concept clusters from Set A.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           {/* Set A Concept Pool */}
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-lg space-y-2">
+          <div className="bg-zinc-50/70 border border-zinc-200 p-4 rounded-md space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-[#192B45]">Set A Concepts</span>
-              <span className="font-mono text-[11px] text-[#465CC8] font-semibold">{setAConcepts.size} concepts</span>
+              <span className="font-semibold text-[#0F172A]">Set A Concepts</span>
+              <span className="font-mono text-[11px] text-[#0F172A] font-semibold">{setAConcepts.size} concepts</span>
             </div>
             <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto font-mono text-[10px] pt-1">
               {[...setAConcepts].map(c => (
-                <span key={c} className="bg-white border border-[#E2E8F0] text-[#64748B] px-1.5 py-0.5 rounded">
+                <span key={c} className="bg-white border border-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded">
                   {c}
                 </span>
               ))}
@@ -278,14 +279,14 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
           </div>
 
           {/* Set B Concept Pool */}
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-lg space-y-2">
+          <div className="bg-zinc-50/70 border border-zinc-200 p-4 rounded-md space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-[#192B45]">Set B Concepts</span>
-              <span className="font-mono text-[11px] text-[#465CC8] font-semibold">{setBConcepts.size} concepts</span>
+              <span className="font-semibold text-[#0F172A]">Set B Concepts</span>
+              <span className="font-mono text-[11px] text-[#0F172A] font-semibold">{setBConcepts.size} concepts</span>
             </div>
             <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto font-mono text-[10px] pt-1">
               {[...setBConcepts].map(c => (
-                <span key={c} className="bg-white border border-[#E2E8F0] text-[#64748B] px-1.5 py-0.5 rounded">
+                <span key={c} className="bg-white border border-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded">
                   {c}
                 </span>
               ))}
@@ -293,18 +294,18 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
           </div>
 
           {/* Overlap Result */}
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-lg flex flex-col justify-between space-y-3">
+          <div className="bg-zinc-50/70 border border-zinc-200 p-4 rounded-md flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#192B45]">Concept Overlap</span>
-                <span className="font-mono text-[#168477] font-bold text-sm">{overlap.length} Shared</span>
+                <span className="font-semibold text-[#0F172A]">Concept Overlap</span>
+                <span className="font-mono text-emerald-700 font-semibold text-sm">{overlap.length} Shared</span>
               </div>
-              <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-                Even if Set A was leaked, unauthorized individuals gain zero cognitive advantage on Emergency Set B.
+              <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
+                0 shared concept clusters between Set A and Set B.
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] text-center font-bold font-mono text-xs flex items-center justify-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" />
+            <div className="p-2 rounded bg-white border border-zinc-200 text-emerald-700 text-center font-semibold font-mono text-xs flex items-center justify-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Zero-Overlap Guarantee: &empty; Verified</span>
             </div>
           </div>

@@ -39,12 +39,14 @@ def test_ed25519_digital_signature():
     assert signature_service.verify_signature(tampered, sig) is False
 
 def test_audit_log_hash_chaining():
-    initial_verification = audit_logger.verify_integrity()
+    from app.security.audit_logger import AuditLogger
+    local_logger = AuditLogger()
+    initial_verification = local_logger.verify_integrity()
     assert initial_verification["valid"] is True
     
     # Add new audit event
-    audit_logger.log("TEST_ACTOR", "TEST_ROLE", "TEST_ACTION", {"metric": 42})
-    updated_verification = audit_logger.verify_integrity()
+    local_logger.log("TEST_ACTOR", "TEST_ROLE", "TEST_ACTION", {"metric": 42})
+    updated_verification = local_logger.verify_integrity()
     assert updated_verification["valid"] is True
 
 def test_bloom_taxonomy_classifier():

@@ -59,19 +59,19 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
   return (
     <div className="space-y-6">
       {/* Timeline Simulation Control Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-subtle flex flex-wrap items-center justify-between gap-4">
+      <div className="pb-5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-[#192B45] flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#465CC8]" />
-            Examination Timelock Simulation
-          </h2>
-          <p className="text-xs text-[#64748B] mt-0.5">
-            Cryptographic timelock prevents decryption until exactly T-40 minutes before exam commencement.
+          <h1 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
+            <Clock className="w-4 h-4 text-zinc-500" />
+            <span>Examination Timelock Simulation</span>
+          </h1>
+          <p className="text-xs text-zinc-500 mt-1">
+            Cryptographic timelock prevents decryption until <span className="font-mono">T-40</span> minutes before exam commencement.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-[#F4F6FA] p-1 rounded-lg border border-[#E2E8F0]">
-          <span className="text-[11px] font-semibold text-[#64748B] px-2">Simulation Preset:</span>
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#F8FAFC] p-1 rounded border border-zinc-200">
+          <span className="text-[11px] font-medium text-zinc-500 px-2">Simulation Preset:</span>
           {[
             { min: 60, label: 'T-60 (Locked)' },
             { min: 40, label: 'T-40 (Unlock Window)' },
@@ -81,10 +81,10 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
             <button
               key={opt.min}
               onClick={() => handleAdjustTMinus(opt.min)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`px-2.5 py-1 rounded text-xs font-mono font-medium transition ${
                 tMinus === opt.min
-                  ? 'bg-[#465CC8] text-white shadow-sm'
-                  : 'text-[#64748B] hover:text-[#192B45]'
+                  ? 'bg-[#0F172A] text-white'
+                  : 'text-zinc-600 hover:text-[#0F172A]'
               }`}
             >
               {opt.label}
@@ -95,34 +95,33 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Dean Multi-Factor Verification & Shamir Assembly Column */}
-        <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-4">
-            <div className="border-b border-[#F1F5F9] pb-3">
-              <h3 className="text-sm font-bold text-[#192B45] flex items-center gap-2">
-                <Key className="w-4 h-4 text-[#465CC8]" />
-                Dean Multi-Factor Authentication
-              </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                {currentUser?.college_name || 'KLS Gogte Institute of Technology'} (Center Code: {currentUser?.college_code || '2GI'})
+        <div className="lg:col-span-5">
+          <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-5">
+            <div className="border-b border-zinc-200 pb-3">
+              <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+                <Key className="w-4 h-4 text-zinc-500" />
+                <span>Dean Multi-Factor Authentication</span>
+              </h2>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                {currentUser?.college_name || 'KLS Gogte Institute of Technology'} (Center Code: <span className="font-mono">{currentUser?.college_code || '2GI'}</span>)
               </p>
             </div>
 
-            {/* Timelock Status Alert Box */}
-            <div className={`p-4 rounded-lg border flex items-start gap-3 ${
-              isTimeLocked
-                ? 'bg-[#FDF6EC] border-[#F5D6A5] text-[#D99532]'
-                : 'bg-[#E6F5F3] border-[#A7DCD6] text-[#168477]'
-            }`}>
+            {/* Timelock Status Line */}
+            <div className="flex items-start gap-2.5 pb-4 border-b border-zinc-200">
               {isTimeLocked ? (
-                <Lock className="w-5 h-5 text-[#D99532] shrink-0 mt-0.5" />
+                <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               ) : (
-                <Unlock className="w-5 h-5 text-[#168477] shrink-0 mt-0.5" />
+                <Unlock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
               )}
               <div className="text-xs">
-                <p className="font-bold tracking-wide uppercase">
+                <p className={`font-semibold tracking-wide uppercase inline-flex items-center gap-1.5 ${
+                  isTimeLocked ? 'text-amber-700' : 'text-emerald-700'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isTimeLocked ? 'bg-amber-600' : 'bg-emerald-600'}`} />
                   {isTimeLocked ? 'Timelock Active' : 'Decryption Window Authorized'}
                 </p>
-                <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-[11px] text-zinc-600 mt-1 leading-relaxed">
                   {isTimeLocked
                     ? `Paper is cryptographically locked for ${tMinus - 40} more minutes until the T-40 window opens.`
                     : `T-${tMinus} min: Timelock threshold met. Dean authentication and Shamir 2-of-3 key recovery are authorized.`}
@@ -131,34 +130,35 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
             </div>
 
             {/* Shamir 2-of-3 Secret Key Shares */}
-            <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs space-y-2">
-              <span className="font-semibold text-[#192B45] block">
-                Shamir's 2-of-3 Secret Key Shares:
+            <div className="text-xs space-y-2 pb-4 border-b border-zinc-200">
+              <span className="font-semibold text-[#0F172A] block">
+                Shamir's 2-of-3 Secret Key Shares
               </span>
-              {[
-                { name: 'System Time-Lock Vault', role: 'Share 1 (T-40 release)', ready: !isTimeLocked },
-                { name: 'KLS GIT Exam Controller Authority', role: 'Share 2 (Cloud Custody)', ready: true },
-                { name: 'College Exam Dean / CoE', role: 'Share 3 (Local Smart Card)', ready: true }
-              ].map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2 rounded bg-white border border-[#E2E8F0] font-mono text-[11px]">
-                  <div>
-                    <span className="font-semibold text-[#192B45] block">{item.name}</span>
-                    <span className="text-[10px] text-[#64748B]">{item.role}</span>
+              <div className="divide-y divide-zinc-200 border border-zinc-200 rounded">
+                {[
+                  { name: 'System Time-Lock Vault', role: 'Share 1 (T-40 release)', ready: !isTimeLocked },
+                  { name: 'KLS GIT Exam Controller Authority', role: 'Share 2 (Cloud Custody)', ready: true },
+                  { name: 'College Exam Dean / CoE', role: 'Share 3 (Local Smart Card)', ready: true }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between px-3 py-2 bg-white text-[11px]">
+                    <div>
+                      <span className="font-semibold text-[#0F172A] block">{item.name}</span>
+                      <span className="text-[10px] text-zinc-500">{item.role}</span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
+                      item.ready ? 'text-emerald-700' : 'text-zinc-500'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${item.ready ? 'bg-emerald-600' : 'bg-zinc-400'}`} />
+                      {item.ready ? 'AVAILABLE' : 'TIMELOCKED'}
+                    </span>
                   </div>
-                  <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                    item.ready
-                      ? 'bg-[#E6F5F3] text-[#168477] border border-[#A7DCD6]'
-                      : 'bg-[#F1F5F9] text-[#94A3B8] border border-[#E2E8F0]'
-                  }`}>
-                    {item.ready ? 'AVAILABLE' : 'TIMELOCKED'}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {/* TOTP 6-Digit MFA */}
             <div>
-              <label className="text-xs font-semibold text-[#192B45] block mb-1.5">
+              <label className="text-xs font-semibold text-[#0F172A] block mb-1.5">
                 RFC 6238 TOTP Authenticator Code
               </label>
               <input
@@ -168,16 +168,16 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
                 onChange={(e) => setTotpCode(e.target.value)}
                 disabled={isTimeLocked}
                 placeholder="123456"
-                className="w-full bg-[#F4F6FA] border border-[#E2E8F0] focus:border-[#465CC8] focus:bg-white rounded-lg px-3 py-2 text-center text-lg font-mono tracking-widest text-[#192B45] outline-none transition disabled:opacity-40"
+                className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-center text-lg font-mono tracking-widest text-[#0F172A] outline-none transition disabled:opacity-40"
               />
-              <span className="text-[10px] text-[#64748B] font-mono block mt-1 text-center">
-                Demo Dean TOTP: <strong className="text-[#465CC8]">123456</strong>
+              <span className="text-[10px] text-zinc-500 font-mono block mt-1 text-center">
+                Demo Dean TOTP: <strong className="text-[#0F172A]">123456</strong>
               </span>
             </div>
 
             {error && (
-              <div className="p-3 bg-[#FDF2F2] border border-[#F5C2C2] rounded-lg text-xs text-[#C44747] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-[#C44747] shrink-0" />
+              <div className="p-3 bg-[#FEF2F2] border border-red-200 rounded text-xs text-red-700 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-700 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -186,25 +186,25 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
             <button
               onClick={handleUnlock}
               disabled={isTimeLocked || unlocking || isUnlocked}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold text-xs transition shadow-subtle ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded font-medium text-xs transition ${
                 isUnlocked
-                  ? 'bg-[#168477] text-white cursor-default'
+                  ? 'bg-[#F8FAFC] text-emerald-700 border border-zinc-200 cursor-default'
                   : isTimeLocked
-                  ? 'bg-[#F1F5F9] text-[#94A3B8] border border-[#E2E8F0] cursor-not-allowed'
-                  : 'bg-[#465CC8] hover:bg-[#3A4EB0] active:bg-[#304299] text-white'
+                  ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
+                  : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
               }`}
             >
               {isUnlocked ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Decrypted & Verified (Ed25519)</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  <span>Decrypted &amp; Verified (Ed25519)</span>
                 </>
               ) : unlocking ? (
                 <span>Reconstructing Shamir Secret...</span>
               ) : (
                 <>
                   <Key className="w-4 h-4" />
-                  <span>Combine Shares & Decrypt Paper</span>
+                  <span>Combine Shares &amp; Decrypt Paper</span>
                 </>
               )}
             </button>
@@ -213,16 +213,16 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
 
         {/* Paper Unlocked View & Forensic Watermarked PDF */}
         <div className="lg:col-span-7">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-              <h3 className="text-sm font-bold text-[#192B45] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#465CC8]" />
+          <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+              <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-zinc-500" />
                 <span>Examination Paper Security Container</span>
-              </h3>
+              </h2>
               {isUnlocked && (
                 <button
                   onClick={handleDownloadPDF}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-xs font-semibold transition shadow-subtle"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Forensic Watermarked PDF</span>
@@ -231,74 +231,72 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
             </div>
 
             {!isUnlocked ? (
-              <div className="border border-dashed border-[#CBD5E1] rounded-xl p-12 text-center text-[#64748B] text-xs space-y-3 bg-[#F8FAFC]">
-                <div className="w-12 h-12 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center mx-auto text-[#94A3B8]">
-                  <Lock className="w-6 h-6 stroke-[1.8]" />
-                </div>
+              <div className="border border-dashed border-zinc-300 rounded-md p-10 text-center text-zinc-500 text-xs space-y-3 bg-[#F8FAFC]">
+                <Lock className="w-6 h-6 text-zinc-400 mx-auto stroke-[1.8]" />
                 <div>
-                  <p className="font-bold text-[#192B45] text-sm">Paper Sealed under Envelope Encryption</p>
-                  <p className="text-[11px] text-[#64748B] max-w-sm mx-auto mt-1 leading-relaxed">
+                  <p className="font-semibold text-[#0F172A] text-sm">Paper Sealed under Envelope Encryption</p>
+                  <p className="text-[11px] text-zinc-500 max-w-sm mx-auto mt-1 leading-relaxed">
                     Zero plaintext exists on disk. Authenticate via Dean credentials and TOTP to reconstruct the AES-256-GCM release key.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E2E8F0] text-[10px] font-mono text-[#64748B]">
-                  <span className="w-2 h-2 rounded-full bg-[#168477]"></span>
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-white border border-zinc-200 text-[10px] font-mono text-zinc-600">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                   <span>Payload: 2048-bit Ed25519 Signed Bundle</span>
                 </div>
               </div>
             ) : (
               <div className="space-y-4 text-xs">
-                {/* Security Verification Pill */}
-                <div className="bg-[#E6F5F3] border border-[#A7DCD6] p-3 rounded-lg flex items-center justify-between text-[#168477]">
-                  <p className="font-bold flex items-center gap-1.5 font-mono text-xs">
-                    <ShieldCheck className="w-4 h-4" />
-                    Ed25519 Digital Signature Verified & Intact
+                {/* Security Verification Line */}
+                <div className="pb-3 border-b border-zinc-200 flex items-center justify-between text-emerald-700">
+                  <p className="font-semibold flex items-center gap-1.5 font-mono text-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                    Ed25519 Digital Signature Verified &amp; Intact
                   </p>
-                  <span className="font-mono text-[11px] font-semibold">
+                  <span className="font-mono text-[11px] font-semibold text-[#0F172A]">
                     Center: {currentUser?.college_code || '2GI'}
                   </span>
                 </div>
 
                 {/* Typeset Paper Excerpt */}
-                <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-5 rounded-lg space-y-3">
-                  <div className="text-center border-b border-[#E2E8F0] pb-3 space-y-1">
-                    <h4 className="font-bold text-sm text-[#192B45] uppercase">
+                <div className="p-2 space-y-3 font-serif">
+                  <div className="text-center border-b border-zinc-200 pb-3 space-y-1">
+                    <h4 className="font-serif text-lg font-normal tracking-tight text-[#0F172A] uppercase">
                       KLS Gogte Institute of Technology, Belagavi
                     </h4>
-                    <p className="text-xs text-[#64748B]">
-                      5th Semester B.E. Degree Examination · Software Project Management (22CS51)
+                    <p className="text-sm text-zinc-600">
+                      5th Semester B.E. Degree Examination · Software Project Management (<span className="font-mono text-xs">22CS51</span>)
                     </p>
-                    <p className="text-xs font-mono text-[#465CC8] font-bold">
+                    <p className="text-xs font-mono text-[#0F172A] font-semibold">
                       [{unlockedPaper?.set_type || activePaper?.set_type}] · 100 Marks · 3 Hours
                     </p>
                   </div>
 
                   <div className="space-y-3 pt-2">
                     {unlockedPaper?.sections[0]?.questions.slice(0, 5).map((q, i) => (
-                      <div key={i} className="flex items-start justify-between gap-3 text-xs border-b border-[#F1F5F9] pb-2 last:border-b-0">
+                      <div key={i} className="flex items-start justify-between gap-3 text-sm border-b border-zinc-200 pb-2 last:border-b-0">
                         <div className="space-y-0.5">
-                          <span className="font-bold text-[#192B45] font-mono mr-1.5">{q.q_no}.</span>
-                          <span className="text-[#192B45]">{q.text}</span>
+                          <span className="font-semibold text-[#0F172A] font-mono text-xs mr-1.5">{q.q_no}.</span>
+                          <span className="text-[#0F172A]">{q.text}</span>
                         </div>
-                        <span className="font-mono text-[#64748B] font-semibold shrink-0">[{q.marks}M]</span>
+                        <span className="font-mono text-xs text-zinc-500 font-semibold shrink-0">[{q.marks}M]</span>
                       </div>
                     ))}
                   </div>
 
-                  <p className="text-[11px] text-[#64748B] font-mono text-center pt-2 border-t border-[#E2E8F0]">
-                    + 15 more questions sealed in container across Part A & Part B
+                  <p className="text-[11px] text-zinc-500 font-mono text-center pt-2 border-t border-zinc-200">
+                    + 15 more questions sealed in container across Part A &amp; Part B
                   </p>
                 </div>
 
                 {/* Print & PDF Action Row */}
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-[11px] text-[#64748B] font-mono">
+                <div className="flex items-center justify-between pt-3 border-t border-zinc-200">
+                  <span className="text-[11px] text-zinc-500 font-mono">
                     Watermark: College 2GI · Dean {currentUser?.email || 'dean.git@git.edu'}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleDownloadPDF}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] text-white text-xs font-semibold transition shadow-subtle"
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>Print Watermarked Paper</span>

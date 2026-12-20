@@ -144,7 +144,7 @@ def validate_question(req: ValidationRequest, user: dict = Depends(require_role(
     }
 
 @router.post("/ingest")
-def ingest_question(req: IngestQuestionRequest, user: dict = Depends(require_role("SETTER", "CONTROLLER"))):
+def ingest_question(req: IngestQuestionRequest, user: dict = Depends(require_role("SETTER"))):
     _ = user
     new_q = db.add_question(req.model_dump())
     return {

@@ -1,21 +1,27 @@
-import React, { useState, useEffect } from 'react'
-import { Hash, ShieldCheck, CheckCircle2, RefreshCw, AlertTriangle, Shield } from 'lucide-react'
-import { AuditEntry } from '../types'
+import React, { useEffect, useState } from 'react'
+import { RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import { api } from '../api'
+import { AuditEntry } from '../types'
 
 export const AuditTab: React.FC = () => {
   const [logs, setLogs] = useState<AuditEntry[]>([])
-  const [integrity, setIntegrity] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
+  const [integrity, setIntegrity] = useState<{
+    valid: boolean
+    total_blocks: number
+    latest_hash: string
+    message: string
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
   const [verifying, setVerifying] = useState(false)
 
   const fetchLogs = async () => {
     setLoading(true)
     try {
-      const data = await api.getAuditLogs()
-      setLogs(data)
-    } catch {}
-    finally {
+      const res = await api.getAuditLogs()
+      setLogs(res)
+    } catch (err) {
+      console.error(err)
+    } finally {
       setLoading(false)
     }
   }
@@ -25,8 +31,9 @@ export const AuditTab: React.FC = () => {
     try {
       const res = await api.verifyAuditIntegrity()
       setIntegrity(res)
-    } catch {}
-    finally {
+    } catch (err) {
+      console.error(err)
+    } finally {
       setVerifying(false)
     }
   }
@@ -38,118 +45,107 @@ export const AuditTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header & Verification Controls */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header & Inline Chain Verification */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-200">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] flex items-center justify-center text-[#465CC8]">
-              <Hash className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <h2 className="text-base font-bold text-[#192B45]">
-              Cryptographic Audit Trail (RFC 6962)
-            </h2>
-          </div>
-          <p className="text-xs text-[#64748B] mt-1.5 font-mono">
-            Chain formulation: <code className="text-[#465CC8] font-bold">hash_i = SHA-256(prev_hash + actor + role + action + payload)</code>
+          <h1 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A]">
+            Cryptographic Audit Trail
+          </h1>
+          <p className="text-xs text-zinc-500 mt-1">
+            Append-only SHA-256 hash chain recording all examination lifecycle events.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3 flex-wrap">
+          {integrity && (
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                integrity.valid ? 'text-emerald-700' : 'text-red-700'
+              }`}
+              title={integrity.message}
+            >
+              {integrity.valid ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>
+                {integrity.valid
+                  ? `✓ Chain Verified · ${integrity.total_blocks} block${integrity.total_blocks === 1 ? '' : 's'}`
+                  : 'Chain Integrity Alert'}
+              </span>
+            </span>
+          )}
+
           <button
             onClick={fetchLogs}
-            disabled={loading}
-            title="Refresh Logs"
-            className="p-2.5 rounded-lg bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#192B45] transition shadow-subtle"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-[#0F172A] text-xs font-medium transition"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-zinc-500 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
+
           <button
             onClick={handleVerify}
             disabled={verifying}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#168477] hover:bg-[#126C62] text-white font-medium text-xs transition shadow-subtle disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition disabled:opacity-60"
           >
-            <ShieldCheck className="w-4 h-4" />
-            <span>{verifying ? 'Verifying Hashes...' : 'Verify Chain Integrity'}</span>
+            <span>{verifying ? 'Verifying...' : 'Verify Chain Integrity'}</span>
           </button>
         </div>
       </div>
 
-      {/* Integrity Result Banner */}
-      {integrity && (
-        <div className={`p-4 rounded-xl border flex items-center justify-between gap-4 text-xs ${
-          integrity.valid
-            ? 'bg-[#E6F5F3] border-[#A7DCD6] text-[#168477]'
-            : 'bg-[#FDF2F2] border-[#F5C2C2] text-[#C44747]'
-        }`}>
-          <div className="flex items-center gap-3">
-            {integrity.valid ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-[#168477]" />
-            ) : (
-              <AlertTriangle className="w-5 h-5 shrink-0 text-[#C44747]" />
-            )}
-            <div>
-              <p className="font-bold tracking-wide uppercase">
-                {integrity.valid ? 'Audit Chain Integrity Confirmed' : 'Integrity Breach Detected'}
-              </p>
-              <p className="text-[11px] text-[#64748B] mt-0.5">{integrity.message}</p>
-            </div>
+      {/* Dense Monospace Audit Table */}
+      <div className="border border-zinc-200 rounded-md overflow-hidden bg-white">
+        {logs.length === 0 ? (
+          <div className="p-8 text-center text-xs text-zinc-500">
+            {loading ? 'Loading audit log entries...' : 'No audit blocks recorded.'}
           </div>
-          <div className="text-right font-mono text-[11px] text-[#64748B] shrink-0">
-            <span>Blocks Verified: <strong className="text-[#192B45]">{integrity.total_blocks}</strong></span>
-            <span className="block text-[10px] text-[#94A3B8]">{integrity.latest_hash?.slice(0, 16)}...</span>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#F8FAFC] border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  <th className="py-2.5 px-3 w-20">Block #</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Timestamp</th>
+                  <th className="py-2.5 px-3">Event</th>
+                  <th className="py-2.5 px-3">Actor</th>
+                  <th className="py-2.5 px-3">Hash</th>
+                  <th className="py-2.5 px-3">Payload</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 text-xs">
+                {logs.map((entry) => (
+                  <tr key={entry.index} className="hover:bg-zinc-50/80 transition align-top">
+                    <td className="py-2.5 px-3 font-mono font-semibold text-[#0F172A] whitespace-nowrap">
+                      #{entry.index.toString().padStart(3, '0')}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                      {new Date(entry.timestamp).toLocaleString()}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono font-medium text-[#0F172A] whitespace-nowrap">
+                      {entry.action}
+                    </td>
+                    <td className="py-2.5 px-3 text-zinc-700 whitespace-nowrap">
+                      <span>{entry.actor}</span>
+                      <span className="text-zinc-400 ml-1 font-mono text-[11px]">({entry.role})</span>
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                      <span title={`Prev: ${entry.prev_hash} | Hash: ${entry.hash}`}>
+                        {entry.hash.slice(0, 14)}…
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 max-w-md break-all">
+                      {Object.keys(entry.details || {}).length > 0
+                        ? JSON.stringify(entry.details)
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-      )}
-
-      {/* Audit Blocks Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-subtle overflow-hidden">
-        <div className="px-6 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between text-xs font-semibold text-[#192B45]">
-          <span>Sequential Immutable Blocks</span>
-          <span className="font-mono text-[#64748B] font-normal">{logs.length} Blocks Recorded</span>
-        </div>
-
-        <div className="divide-y divide-[#F1F5F9] max-h-[550px] overflow-y-auto">
-          {logs.map((entry) => (
-            <div key={entry.index} className="p-4 sm:p-5 hover:bg-[#F8FAFC] transition text-xs space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono px-2 py-0.5 rounded bg-[#EEF2FF] border border-[#C7D2FE] text-[#465CC8] font-bold text-[11px]">
-                    #{entry.index.toString().padStart(3, '0')}
-                  </span>
-                  <span className="font-bold text-[#192B45] font-mono">{entry.action}</span>
-                </div>
-                <span className="text-[11px] text-[#64748B] font-mono">{entry.timestamp}</span>
-              </div>
-
-              <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
-                <span className="font-semibold text-[#192B45]">Actor:</span>
-                <span className="font-mono text-[#192B45]">{entry.actor}</span>
-                <span>·</span>
-                <span className="px-1.5 py-0.2 rounded bg-[#F4F6FA] border border-[#E2E8F0] font-mono text-[10px] font-semibold text-[#465CC8]">
-                  {entry.role}
-                </span>
-              </div>
-
-              {/* Hashes Container */}
-              <div className="bg-[#F8FAFC] p-3 rounded-lg border border-[#E2E8F0] text-[10px] font-mono space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#94A3B8] font-semibold w-12 shrink-0">PREV:</span>
-                  <span className="text-[#64748B] truncate">{entry.prev_hash}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#168477] font-bold w-12 shrink-0">HASH:</span>
-                  <span className="text-[#192B45] font-semibold truncate">{entry.hash}</span>
-                </div>
-              </div>
-
-              {entry.details && Object.keys(entry.details).length > 0 && (
-                <div className="text-[10px] text-[#64748B] bg-white p-2.5 rounded border border-[#E2E8F0] font-mono truncate">
-                  Details: {JSON.stringify(entry.details)}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        )}
       </div>
     </div>
   )

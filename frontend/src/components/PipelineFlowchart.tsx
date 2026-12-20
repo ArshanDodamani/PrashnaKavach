@@ -52,63 +52,59 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
   }, [currentPaper?.paper_id])
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 shadow-subtle space-y-6">
+    <div className="bg-white border border-zinc-200 rounded-md p-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#F1F5F9]">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] flex items-center justify-center text-[#465CC8] shrink-0">
-            <GitBranch className="w-4 h-4 stroke-[2.2]" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-[#192B45]">
-              Proof of Concept: Data Provenance &amp; Security Pipeline
-            </h2>
-            <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
-              End-to-end flow showing where question data originates, how it is processed and sealed, and how the SHA-256 audit trail preserves integrity.
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-zinc-200">
+        <div>
+          <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
+            <GitBranch className="w-4 h-4 text-zinc-500" />
+            <span>Data Provenance &amp; Security Pipeline</span>
+          </h2>
+          <p className="text-xs text-zinc-500 mt-1">
+            End-to-end flow showing question ingestion, NLP quality gate, encryption, CP-SAT assembly, and SHA-256 audit preservation.
+          </p>
         </div>
 
         <button
           onClick={loadProvenance}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] text-xs font-medium text-[#192B45] transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-medium text-[#0F172A] transition"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-zinc-500 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Chain</span>
         </button>
       </div>
 
       {/* Tree Flowchart */}
-      <div className="relative pl-4 sm:pl-6 space-y-6 before:content-[''] before:absolute before:left-[15px] sm:before:left-[23px] before:top-4 before:bottom-4 before:w-px before:bg-[#CBD5E1]">
+      <div className="relative pl-4 sm:pl-6 space-y-5 before:content-[''] before:absolute before:left-[15px] sm:before:left-[23px] before:top-4 before:bottom-4 before:w-px before:bg-zinc-200">
         {/* Step 1: Data Origin (Branching Tree) */}
         <div className="relative pl-8">
-          <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-[#E6F5F3] border-2 border-[#168477]" />
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+          <div className="absolute left-0 top-2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0F172A]" />
+          <div className="bg-zinc-50/70 border border-zinc-200 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#192B45] uppercase tracking-wide">
+              <span className="text-xs font-semibold text-[#0F172A] uppercase tracking-wide">
                 Step 1 · Question Data Ingestion (Faculty Setter)
               </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] font-semibold">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 font-medium">
                 ROLE: SETTER
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-3.5 flex items-start gap-3">
-                <BookOpen className="w-4 h-4 text-[#465CC8] mt-0.5 shrink-0" />
+              <div className="bg-white border border-zinc-200 rounded p-3 flex items-start gap-2.5">
+                <BookOpen className="w-4 h-4 text-zinc-500 mt-0.5 shrink-0" />
                 <div className="text-xs">
-                  <p className="font-semibold text-[#192B45]">Manual Authoring</p>
-                  <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                  <p className="font-semibold text-[#0F172A]">Manual Authoring</p>
+                  <p className="text-zinc-500 mt-0.5 leading-relaxed">
                     Faculty drafts question text with Module (1–5), CO/PO tags, and marks.
                   </p>
                 </div>
               </div>
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-3.5 flex items-start gap-3">
-                <ScanText className="w-4 h-4 text-[#168477] mt-0.5 shrink-0" />
+              <div className="bg-white border border-zinc-200 rounded p-3 flex items-start gap-2.5">
+                <ScanText className="w-4 h-4 text-zinc-500 mt-0.5 shrink-0" />
                 <div className="text-xs">
-                  <p className="font-semibold text-[#192B45]">OCR Scan &amp; Batch Ingest</p>
-                  <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                  <p className="font-semibold text-[#0F172A]">OCR Scan &amp; Batch Ingest</p>
+                  <p className="text-zinc-500 mt-0.5 leading-relaxed">
                     Scanned PDFs/images extracted into structured draft questions for review.
                   </p>
                 </div>
@@ -119,29 +115,29 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
 
         {/* Step 2: NLP Quality Gate & Dedup/Calibrate */}
         <div className="relative pl-8">
-          <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-[#EEF2FF] border-2 border-[#465CC8]" />
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+          <div className="absolute left-0 top-2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0F172A]" />
+          <div className="bg-zinc-50/70 border border-zinc-200 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#192B45] uppercase tracking-wide flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#465CC8]" />
+              <span className="text-xs font-semibold text-[#0F172A] uppercase tracking-wide flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-zinc-500" />
                 Step 2 · NLP Quality Gate, Dedup &amp; Calibration
               </span>
-              <span className="text-[11px] font-mono text-[#64748B]">
+              <span className="text-[11px] font-mono text-zinc-500">
                 Stage 02 + Stage 03
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-3">
-                <p className="font-semibold text-[#192B45]">Quality Gate</p>
-                <p className="text-[#64748B] mt-0.5">Spell check, syllabus match &amp; Bloom (L1–L6).</p>
+              <div className="bg-white border border-zinc-200 rounded p-3">
+                <p className="font-semibold text-[#0F172A]">Quality Gate</p>
+                <p className="text-zinc-500 mt-0.5">Spell check, syllabus match &amp; Bloom (L1–L6).</p>
               </div>
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-3">
-                <p className="font-semibold text-[#192B45]">Paraphrase Clustering</p>
-                <p className="text-[#64748B] mt-0.5">Cosine similarity assigns <code className="font-mono text-[#465CC8]">CONCEPT-*</code> IDs.</p>
+              <div className="bg-white border border-zinc-200 rounded p-3">
+                <p className="font-semibold text-[#0F172A]">Paraphrase Clustering</p>
+                <p className="text-zinc-500 mt-0.5">Cosine similarity assigns <code className="font-mono text-[#0F172A]">CONCEPT-*</code> IDs.</p>
               </div>
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-3">
-                <p className="font-semibold text-[#192B45]">Difficulty Z-Score</p>
-                <p className="text-[#64748B] mt-0.5">Per-setter normalization with shrinkage.</p>
+              <div className="bg-white border border-zinc-200 rounded p-3">
+                <p className="font-semibold text-[#0F172A]">Difficulty Z-Score</p>
+                <p className="text-zinc-500 mt-0.5">Per-setter normalization with shrinkage.</p>
               </div>
             </div>
           </div>
@@ -149,21 +145,21 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
 
         {/* Step 3: Zero-Plaintext Envelope Encryption */}
         <div className="relative pl-8">
-          <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-[#EEF2FF] border-2 border-[#465CC8]" />
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <Database className="w-4 h-4 text-[#465CC8] mt-0.5 shrink-0" />
+          <div className="absolute left-0 top-2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0F172A]" />
+          <div className="bg-zinc-50/70 border border-zinc-200 rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-2.5">
+              <Database className="w-4 h-4 text-zinc-500 mt-0.5 shrink-0" />
               <div className="text-xs">
-                <p className="font-bold text-[#192B45] uppercase tracking-wide">
+                <p className="font-semibold text-[#0F172A] uppercase tracking-wide">
                   Step 3 · Zero-Plaintext Encrypted Question Bank
                 </p>
-                <p className="text-[#64748B] mt-1 leading-relaxed">
+                <p className="text-zinc-500 mt-1 leading-relaxed">
                   Each question is sealed with a unique AES-256-GCM Data Encryption Key (DEK) wrapped by the Key Encryption Key (KEK). No plaintext is stored on disk.
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-white border border-[#E2E8F0] text-[#192B45] shrink-0 flex items-center gap-1.5">
-              <Lock className="w-3 h-3 text-[#168477]" />
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-white border border-zinc-200 text-[#0F172A] shrink-0 flex items-center gap-1.5">
+              <Lock className="w-3 h-3 text-zinc-500" />
               AES-256-GCM
             </span>
           </div>
@@ -171,35 +167,35 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
 
         {/* Step 4: CP-SAT Paper Assembly */}
         <div className="relative pl-8">
-          <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-[#EEF2FF] border-2 border-[#465CC8]" />
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+          <div className="absolute left-0 top-2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0F172A]" />
+          <div className="bg-zinc-50/70 border border-zinc-200 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#192B45] uppercase tracking-wide flex items-center gap-2">
-                <Cpu className="w-3.5 h-3.5 text-[#465CC8]" />
+              <span className="text-xs font-semibold text-[#0F172A] uppercase tracking-wide flex items-center gap-2">
+                <Cpu className="w-3.5 h-3.5 text-zinc-500" />
                 Step 4 · CP-SAT Constraint Paper Generation (Exam Controller)
               </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#EEF2FF] border border-[#C7D2FE] text-[#465CC8] font-semibold">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-700 font-medium">
                 ROLE: CONTROLLER
               </span>
             </div>
-            <p className="text-xs text-[#64748B] leading-relaxed">
+            <p className="text-xs text-zinc-500 leading-relaxed">
               Google OR-Tools CP-SAT selects Set A and disjoint emergency Set B with 0 repeated concepts and &le; 20% historical reuse.
             </p>
             {currentPaper && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
-                <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 font-mono">
-                  <span className="text-[10px] text-[#64748B] block">Active Paper ID</span>
-                  <span className="font-semibold text-[#192B45]">{currentPaper.paper_id}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 border border-zinc-200 rounded bg-white text-xs">
+                <div className="p-2.5 font-mono">
+                  <span className="text-[10px] text-zinc-500 block font-sans">Active Paper ID</span>
+                  <span className="font-semibold text-[#0F172A]">{currentPaper.paper_id}</span>
                 </div>
-                <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 font-mono">
-                  <span className="text-[10px] text-[#64748B] block">Selected Questions</span>
-                  <span className="font-semibold text-[#192B45]">
+                <div className="p-2.5 font-mono">
+                  <span className="text-[10px] text-zinc-500 block font-sans">Selected Questions</span>
+                  <span className="font-semibold text-[#0F172A]">
                     {currentPaper.question_ids?.length || 0} Qs ({currentPaper.concept_ids?.length || 0} concepts)
                   </span>
                 </div>
-                <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 font-mono">
-                  <span className="text-[10px] text-[#64748B] block">Ed25519 Signature</span>
-                  <span className="font-semibold text-[#168477]">
+                <div className="p-2.5 font-mono">
+                  <span className="text-[10px] text-zinc-500 block font-sans">Ed25519 Signature</span>
+                  <span className="font-semibold text-emerald-700">
                     {currentPaper.signature_preview || 'Verified'}
                   </span>
                 </div>
@@ -210,18 +206,16 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
 
         {/* Step 5: Audit Preservation & T-40 Release */}
         <div className="relative pl-8">
-          <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-[#E6F5F3] border-2 border-[#168477]" />
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+          <div className="absolute left-0 top-2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0F172A]" />
+          <div className="bg-zinc-50/70 border border-zinc-200 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#192B45] uppercase tracking-wide flex items-center gap-2">
-                <Hash className="w-3.5 h-3.5 text-[#168477]" />
+              <span className="text-xs font-semibold text-[#0F172A] uppercase tracking-wide flex items-center gap-2">
+                <Hash className="w-3.5 h-3.5 text-zinc-500" />
                 Step 5 · Immutable Audit Preservation &amp; T-40 Release
               </span>
               {integrity && (
-                <span className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded border ${
-                  integrity.valid
-                    ? 'bg-[#E6F5F3] border-[#A7DCD6] text-[#168477]'
-                    : 'bg-[#FDF2F2] border-[#F5C2C2] text-[#C44747]'
+                <span className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded border bg-white border-zinc-200 ${
+                  integrity.valid ? 'text-emerald-700' : 'text-red-700'
                 }`}>
                   {integrity.valid ? (
                     <CheckCircle2 className="w-3 h-3" />
@@ -237,30 +231,30 @@ export const PipelineFlowchart: React.FC<PipelineFlowchartProps> = ({
               )}
             </div>
 
-            <p className="text-xs text-[#64748B] leading-relaxed">
-              Every ingestion, generation, and unlock event is appended to an RFC 6962 SHA-256 hash chain (<code className="font-mono text-[#465CC8]">hash_i = SHA-256(prev_hash + payload)</code>) and sealed for T-40 Shamir 2-of-3 release by the Exam Dean.
+            <p className="text-xs text-zinc-500 leading-relaxed">
+              Every ingestion, generation, and unlock event is appended to an RFC 6962 SHA-256 hash chain (<code className="font-mono text-[#0F172A]">hash_i = SHA-256(prev_hash + payload)</code>) and sealed for T-40 Shamir 2-of-3 release by the Exam Dean.
             </p>
 
             {/* Recent Preserved Audit Trail Nodes */}
             {recentLogs.length > 0 && (
-              <div className="bg-white border border-[#E2E8F0] rounded-lg divide-y divide-[#F1F5F9]">
+              <div className="bg-white border border-zinc-200 rounded divide-y divide-zinc-200">
                 {recentLogs.map((entry) => (
                   <div
                     key={entry.index}
-                    className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                    className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#465CC8]">
+                      <span className="font-mono font-semibold text-[#0F172A]">
                         #{entry.index.toString().padStart(3, '0')}
                       </span>
-                      <span className="font-mono font-semibold text-[#192B45]">
+                      <span className="font-mono font-medium text-[#0F172A]">
                         {entry.action}
                       </span>
-                      <span className="text-[#64748B]">
+                      <span className="text-zinc-500">
                         by {entry.actor} ({entry.role})
                       </span>
                     </div>
-                    <span className="font-mono text-[#94A3B8]">
+                    <span className="font-mono text-zinc-400">
                       {entry.prev_hash.slice(0, 8)} → {entry.hash.slice(0, 12)}…
                     </span>
                   </div>

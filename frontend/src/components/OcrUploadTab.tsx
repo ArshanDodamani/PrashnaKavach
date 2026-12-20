@@ -79,7 +79,7 @@ function isRowReady(row: EditableDraftRow): boolean {
 function confidenceBadge(conf: number | null) {
   if (conf === null || conf === undefined) {
     return (
-      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[#64748B]">
+      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 text-zinc-500">
         Conf: N/A
       </span>
     )
@@ -87,20 +87,20 @@ function confidenceBadge(conf: number | null) {
   const pct = `${Math.round(conf * 100)}%`
   if (conf >= 0.85) {
     return (
-      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477]">
+      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-emerald-700">
         Conf: {pct}
       </span>
     )
   }
   if (conf >= 0.7) {
     return (
-      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#FDF6EC] border border-[#F5D6A5] text-[#D99532]">
+      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-amber-700">
         Conf: {pct}
       </span>
     )
   }
   return (
-    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#FDF2F2] border border-[#F5C2C2] text-[#C44747]">
+    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-red-700">
       Conf: {pct}
     </span>
   )
@@ -323,31 +323,27 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Live OCR Engine Status */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F1F5F9] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] flex items-center justify-center text-[#465CC8]">
-              <ScanText className="w-5 h-5 stroke-[2]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#192B45]">
-                Faculty OCR Question Scan &amp; Ingest
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                Scan question papers or handwritten sheets, review extracted questions, and seal into the selected subject &amp; scheme.
-              </p>
-            </div>
+      <div className="bg-white border border-zinc-200 rounded-md p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
+          <div>
+            <h1 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
+              <ScanText className="w-4 h-4 text-zinc-500" />
+              <span>Faculty OCR Question Scan &amp; Ingest</span>
+            </h1>
+            <p className="text-xs text-zinc-500 mt-1">
+              Scan question papers or handwritten sheets, review extracted questions, and seal into the selected subject &amp; scheme.
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
             {isOnline ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477] text-xs font-semibold">
-                <span className="w-2 h-2 rounded-full bg-[#168477]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-zinc-200 text-emerald-700 text-xs font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                 OCR Online (PaddleOCR {health?.paddleocr_version || '3.x'})
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FDF6EC] border border-[#F5D6A5] text-[#D99532] text-xs font-semibold">
-                <span className="w-2 h-2 rounded-full bg-[#D99532]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-zinc-200 text-amber-700 text-xs font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                 OCR Offline (start sidecar on port 8090)
               </span>
             )}
@@ -355,7 +351,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               type="button"
               onClick={fetchHealth}
               disabled={checkingHealth}
-              className="p-2 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#192B45] transition"
+              className="p-1.5 rounded border border-zinc-200 hover:bg-zinc-50 text-zinc-500 hover:text-[#0F172A] transition"
               title="Recheck OCR sidecar status"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
@@ -382,10 +378,10 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               validateAndSelectFile(e.dataTransfer.files?.[0] || null)
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`lg:col-span-8 border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition ${
+            className={`lg:col-span-8 border border-dashed rounded-md p-6 text-center cursor-pointer transition ${
               isDragging
-                ? 'border-[#465CC8] bg-[#EEF2FF]/60'
-                : 'border-[#CBD5E1] hover:border-[#465CC8] bg-[#F8FAFC]'
+                ? 'border-[#1D4ED8] bg-zinc-50'
+                : 'border-zinc-300 hover:border-[#0F172A] bg-zinc-50/50'
             }`}
           >
             <input
@@ -395,29 +391,29 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               className="hidden"
               onChange={e => validateAndSelectFile(e.target.files?.[0] || null)}
             />
-            <FileUp className="w-7 h-7 text-[#465CC8] mx-auto mb-2" />
+            <FileUp className="w-6 h-6 text-zinc-500 mx-auto mb-2" />
             {selectedFile ? (
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#192B45]">{selectedFile.name}</p>
-                <p className="text-xs text-[#64748B] font-mono">
+                <p className="text-sm font-semibold text-[#0F172A]">{selectedFile.name}</p>
+                <p className="text-xs text-zinc-500 font-mono">
                   {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB (click or drop to replace)
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
-                <p className="text-sm font-medium text-[#192B45]">
+                <p className="text-sm font-medium text-[#0F172A]">
                   Drop scanned question paper here, or click to browse
                 </p>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-zinc-500">
                   Supports PDF, PNG, JPG, JPEG, WebP up to 20 MB (processed 100% locally)
                 </p>
               </div>
             )}
           </div>
 
-          <div className="lg:col-span-4 flex flex-col justify-between gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+          <div className="lg:col-span-4 flex flex-col justify-between gap-4 bg-zinc-50/70 border border-zinc-200 rounded-md p-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#192B45]">
+              <label className="block text-xs font-semibold text-[#0F172A]">
                 Default Setter ID
               </label>
               <input
@@ -425,9 +421,9 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                 value={defaultSetterId}
                 onChange={e => setDefaultSetterId(e.target.value)}
                 placeholder="e.g. SETTER_SHARMA"
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#465CC8]"
+                className="w-full px-3 py-2 text-xs font-mono bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
               />
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-zinc-500">
                 Applied to extracted rows and editable per question below.
               </p>
             </div>
@@ -436,7 +432,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               type="button"
               onClick={handleExtract}
               disabled={!selectedFile || extracting}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#465CC8] hover:bg-[#3A4EB0] disabled:bg-[#94A3B8] text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-subtle"
+              className="w-full py-2 px-4 rounded bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-zinc-300 text-white text-xs font-medium transition flex items-center justify-center gap-2"
             >
               {extracting ? (
                 <>
@@ -454,21 +450,21 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
         </div>
 
         {extractError && (
-          <div className="mt-4 p-3 rounded-lg bg-[#FDF2F2] border border-[#F5C2C2] text-xs text-[#C44747] flex items-start gap-2">
+          <div className="mt-4 p-3 rounded bg-red-50/60 border border-red-200 text-xs text-red-700 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{extractError}</span>
           </div>
         )}
 
         {extractMeta && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
-            <span className="px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] font-mono">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+            <span className="px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 font-mono">
               Engine: {extractMeta.engine}
             </span>
-            <span className="px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] font-mono">
+            <span className="px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 font-mono">
               Pages: {extractMeta.pages}
             </span>
-            <span className="px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] font-mono">
+            <span className="px-2 py-0.5 rounded bg-zinc-50 border border-zinc-200 font-mono">
               Drafts: {rows.length}
             </span>
           </div>
@@ -477,10 +473,10 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
 
       {/* Confirmation Result Banner */}
       {confirmSummary && (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 shadow-subtle space-y-3">
+        <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#192B45]">
-              <CheckCircle2 className="w-5 h-5 text-[#168477]" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               <span>
                 Import Summary: {confirmSummary.saved_count} saved, {confirmSummary.failed_count} failed
               </span>
@@ -490,40 +486,40 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[#64748B]">
-                  <th className="py-1.5 pr-3">Row</th>
-                  <th className="py-1.5 pr-3">Status</th>
-                  <th className="py-1.5 pr-3">Question ID</th>
-                  <th className="py-1.5 pr-3">Difficulty</th>
-                  <th className="py-1.5">Notes / Error</th>
+                <tr className="border-b border-zinc-200 text-zinc-500 bg-[#F8FAFC]">
+                  <th className="py-2 px-2">Row</th>
+                  <th className="py-2 px-2">Status</th>
+                  <th className="py-2 px-2">Question ID</th>
+                  <th className="py-2 px-2">Difficulty</th>
+                  <th className="py-2 px-2">Notes / Error</th>
                 </tr>
               </thead>
               <tbody>
                 {confirmSummary.results.map(res => (
-                  <tr key={res.index} className="border-b border-[#F1F5F9]">
-                    <td className="py-2 pr-3 font-mono">#{res.index + 1}</td>
-                    <td className="py-2 pr-3">
+                  <tr key={res.index} className="border-b border-zinc-100">
+                    <td className="py-2 px-2 font-mono">#{res.index + 1}</td>
+                    <td className="py-2 px-2">
                       {res.status === 'saved' ? (
-                        <span className="px-2 py-0.5 rounded bg-[#E6F5F3] text-[#168477] font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-emerald-700 font-semibold">
                           Saved
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded bg-[#FDF2F2] text-[#C44747] font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-red-700 font-semibold">
                           Failed
                         </span>
                       )}
                     </td>
-                    <td className="py-2 pr-3 font-mono font-semibold text-[#192B45]">
+                    <td className="py-2 px-2 font-mono font-semibold text-[#0F172A]">
                       {res.question_id || '-'}
                     </td>
-                    <td className="py-2 pr-3 font-mono">{res.difficulty_label || '-'}</td>
-                    <td className="py-2">
+                    <td className="py-2 px-2 font-mono">{res.difficulty_label || '-'}</td>
+                    <td className="py-2 px-2">
                       {res.is_duplicate_cluster && (
-                        <span className="inline-block mr-2 px-2 py-0.5 rounded bg-[#FDF6EC] border border-[#F5D6A5] text-[#D99532] font-semibold">
+                        <span className="inline-block mr-2 px-2 py-0.5 rounded bg-white border border-zinc-200 text-amber-700 font-semibold">
                           Similar concept detected
                         </span>
                       )}
-                      {res.error && <span className="text-[#C44747]">{res.error}</span>}
+                      {res.error && <span className="text-red-700">{res.error}</span>}
                     </td>
                   </tr>
                 ))}
@@ -536,25 +532,25 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
       {/* Preview & Edit Queue */}
       {rows.length > 0 && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E2E8F0] rounded-xl px-5 py-3 shadow-subtle">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-zinc-200 rounded-md px-5 py-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={toggleSelectAll}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#192B45]"
+                className="px-3 py-1.5 text-xs font-medium rounded border border-zinc-300 hover:bg-zinc-50 text-[#0F172A]"
               >
                 {rows.every(r => r.selected) ? 'Deselect All' : 'Select All'}
               </button>
               <button
                 type="button"
                 onClick={addBlankRow}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#192B45] inline-flex items-center gap-1"
+                className="px-3 py-1.5 text-xs font-medium rounded border border-zinc-300 hover:bg-zinc-50 text-[#0F172A] inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Blank Question
               </button>
             </div>
-            <span className="text-xs font-mono text-[#64748B]">
+            <span className="text-xs font-mono text-zinc-500">
               {selectedRows.length} selected | {readyRows.length} ready | {missingCount} missing required fields
             </span>
           </div>
@@ -564,35 +560,35 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
             return (
               <div
                 key={row.temp_id}
-                className={`bg-white border rounded-xl p-5 shadow-subtle space-y-4 ${
+                className={`bg-white border rounded-md p-5 space-y-4 ${
                   row.confirmStatus === 'saved'
-                    ? 'border-[#A7DCD6] bg-[#E6F5F3]/20'
+                    ? 'border-emerald-300 bg-emerald-50/20'
                     : !ready && row.selected
-                    ? 'border-[#F5D6A5]'
-                    : 'border-[#E2E8F0]'
+                    ? 'border-amber-300'
+                    : 'border-zinc-200'
                 }`}
               >
                 {/* Row Top Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={row.selected}
                       onChange={e => updateRow(row.temp_id, { selected: e.target.checked })}
-                      className="w-4 h-4 accent-[#465CC8]"
+                      className="w-4 h-4 accent-[#0F172A]"
                     />
-                    <span className="text-xs font-mono font-bold text-[#192B45]">
+                    <span className="text-xs font-mono font-semibold text-[#0F172A]">
                       Item #{idx + 1} (Page {row.source_page})
                     </span>
                     {confidenceBadge(row.confidence)}
                     {(row.needs_review || !ready) && row.confirmStatus !== 'saved' && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#FDF6EC] border border-[#F5D6A5] text-[#D99532] inline-flex items-center gap-1">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-amber-700 inline-flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" />
                         Needs Review
                       </span>
                     )}
                     {row.confirmStatus === 'saved' && (
-                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#E6F5F3] border border-[#A7DCD6] text-[#168477]">
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-emerald-700">
                         Saved as {row.confirmQuestionId}
                       </span>
                     )}
@@ -603,7 +599,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       <button
                         type="button"
                         onClick={() => mergeWithAbove(idx)}
-                        className="px-2.5 py-1 text-[11px] font-medium rounded border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#192B45] inline-flex items-center gap-1"
+                        className="px-2.5 py-1 text-[11px] font-medium rounded border border-zinc-200 hover:bg-zinc-50 text-zinc-600 hover:text-[#0F172A] inline-flex items-center gap-1"
                         title="Append this text to the previous question"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -613,7 +609,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                     <button
                       type="button"
                       onClick={() => deleteRow(row.temp_id)}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded border border-[#F5C2C2] hover:bg-[#FDF2F2] text-[#C44747] inline-flex items-center gap-1"
+                      className="px-2.5 py-1 text-[11px] font-medium rounded border border-red-200 hover:bg-red-50 text-red-700 inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3 h-3" />
                       Delete
@@ -624,11 +620,11 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                 {/* Main Split: Crop Preview + Editable Fields */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   <div className="lg:col-span-4 space-y-2">
-                    <div className="text-[11px] font-semibold text-[#64748B]">
+                    <div className="text-[11px] font-semibold text-zinc-500">
                       Original Scan Crop
                     </div>
                     {row.crop_image ? (
-                      <div className="relative group border border-[#E2E8F0] rounded-lg overflow-hidden bg-[#F8FAFC]">
+                      <div className="relative group border border-zinc-200 rounded overflow-hidden bg-zinc-50">
                         <img
                           src={row.crop_image}
                           alt={`Question ${idx + 1} crop`}
@@ -638,27 +634,27 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setLightboxImage(row.crop_image)}
-                          className="absolute top-2 right-2 p-1.5 rounded bg-white/90 border border-[#E2E8F0] text-[#192B45] shadow-subtle opacity-80 group-hover:opacity-100"
+                          className="absolute top-2 right-2 p-1.5 rounded bg-white/90 border border-zinc-200 text-[#0F172A] opacity-80 group-hover:opacity-100"
                           title="Expand crop"
                         >
                           <Maximize2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ) : (
-                      <div className="h-24 border border-dashed border-[#CBD5E1] rounded-lg flex items-center justify-center text-[11px] text-[#94A3B8]">
+                      <div className="h-24 border border-dashed border-zinc-300 rounded flex items-center justify-center text-[11px] text-zinc-400">
                         No crop image
                       </div>
                     )}
 
                     {(row.warnings.length > 0 || row.unsupportedMarkNote || row.confirmError) && (
-                      <ul className="space-y-1 text-[11px] text-[#D99532] bg-[#FDF6EC] border border-[#F5D6A5] rounded-lg p-2.5">
+                      <ul className="space-y-1 text-[11px] text-amber-700 bg-amber-50/50 border border-amber-200 rounded p-2.5">
                         {row.unsupportedMarkNote && (
-                          <li className="font-semibold text-[#C44747]">
+                          <li className="font-semibold text-red-700">
                             {row.unsupportedMarkNote}
                           </li>
                         )}
                         {row.confirmError && (
-                          <li className="font-semibold text-[#C44747]">
+                          <li className="font-semibold text-red-700">
                             Save error: {row.confirmError}
                           </li>
                         )}
@@ -671,20 +667,20 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
 
                   <div className="lg:col-span-8 space-y-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                         Question Text *
                       </label>
                       <textarea
                         rows={3}
                         value={row.text}
                         onChange={e => updateRow(row.temp_id, { text: e.target.value })}
-                        className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#465CC8] resize-y"
+                        className="w-full px-3 py-2 text-xs bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8] resize-y"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           Module *
                         </label>
                         <select
@@ -694,7 +690,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                               module_no: e.target.value ? Number(e.target.value) : null,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         >
                           <option value="">Select...</option>
                           {ALLOWED_MODULES.map(m => (
@@ -706,7 +702,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           Marks *
                         </label>
                         <select
@@ -717,7 +713,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                               unsupportedMarkNote: null,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         >
                           <option value="">Select...</option>
                           {ALLOWED_MARKS.map(m => (
@@ -729,7 +725,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           CO *
                         </label>
                         <select
@@ -739,7 +735,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                               co: e.target.value || null,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         >
                           <option value="">Select...</option>
                           {ALLOWED_COS.map(c => (
@@ -751,7 +747,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           Bloom *
                         </label>
                         <select
@@ -761,7 +757,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                               bloom: e.target.value || null,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         >
                           <option value="">Select...</option>
                           {ALLOWED_BLOOMS.map(b => (
@@ -775,7 +771,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           Setter ID *
                         </label>
                         <input
@@ -785,12 +781,12 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                             updateRow(row.temp_id, { setter_id: e.target.value || null })
                           }
                           placeholder="SETTER_SHARMA"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#192B45] mb-1">
+                        <label className="block text-[11px] font-semibold text-[#0F172A] mb-1">
                           PO Tags (optional, comma-separated)
                         </label>
                         <input
@@ -800,7 +796,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                             updateRow(row.temp_id, { poTagsInput: e.target.value })
                           }
                           placeholder="PO1, PO2"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#CBD5E1] rounded-lg"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
                         />
                       </div>
                     </div>
@@ -811,13 +807,13 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           })}
 
           {/* Sticky Footer Validation & Confirm Bar */}
-          <div className="sticky bottom-3 z-30 bg-white border border-[#CBD5E1] rounded-xl px-5 py-3.5 shadow-subtle flex flex-wrap items-center justify-between gap-4">
-            <div className="text-xs text-[#192B45] font-medium">
+          <div className="sticky bottom-3 z-30 bg-white border border-zinc-300 rounded-md px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div className="text-xs text-[#0F172A] font-medium">
               <span className="font-mono font-semibold">{selectedRows.length}</span> selected |{' '}
-              <span className="font-mono font-semibold text-[#168477]">{readyRows.length}</span> ready |{' '}
-              <span className="font-mono font-semibold text-[#D99532]">{missingCount}</span> missing required fields
+              <span className="font-mono font-semibold text-emerald-700">{readyRows.length}</span> ready |{' '}
+              <span className="font-mono font-semibold text-amber-700">{missingCount}</span> missing required fields
               {confirmError && (
-                <span className="ml-3 text-[#C44747] font-semibold">{confirmError}</span>
+                <span className="ml-3 text-red-700 font-semibold">{confirmError}</span>
               )}
             </div>
 
@@ -825,7 +821,7 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               type="button"
               onClick={handleConfirm}
               disabled={confirming || readyRows.length === 0}
-              className="px-5 py-2.5 rounded-lg bg-[#168477] hover:bg-[#126B61] disabled:bg-[#94A3B8] text-white text-xs font-semibold transition flex items-center gap-2 shadow-subtle"
+              className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-zinc-300 text-white text-xs font-medium transition flex items-center gap-2"
             >
               {confirming ? (
                 <>
@@ -850,15 +846,15 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="bg-white rounded-xl max-w-4xl w-full p-4 space-y-3"
+            className="bg-white rounded-md max-w-4xl w-full p-4 space-y-3"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-              <span className="text-xs font-bold text-[#192B45]">Original Scan Crop</span>
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
+              <span className="text-xs font-semibold text-[#0F172A]">Original Scan Crop</span>
               <button
                 type="button"
                 onClick={() => setLightboxImage(null)}
-                className="p-1 rounded hover:bg-[#F1F5F9] text-[#64748B]"
+                className="p-1 rounded hover:bg-zinc-100 text-zinc-500"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -60,7 +60,7 @@ def adjust_t_minus(req: TMinusAdjustment, user: dict = Depends(require_role("DEA
     return {"status": "updated", "t_minus_minutes_remaining": req.minutes_remaining}
 
 @router.post("/unlock")
-def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN", "CONTROLLER"))):
+def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN"))):
     """
     Exam Dean T-40 timed unlock:
     1. Validates T-40 window (minutes_remaining <= 40).
@@ -141,7 +141,7 @@ def download_watermarked_pdf(
     paper_id: str,
     college_code: str = "2GI",
     dean_id: str = "dean.git@git.edu",
-    user: dict = Depends(require_role("DEAN", "CONTROLLER")),
+    user: dict = Depends(require_role("DEAN")),
 ):
     _ = user
     paper = db.get_paper(paper_id)

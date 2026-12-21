@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.db.models import (
     SessionLocal, init_db,
-    UserModel, QuestionModel, PaperModel, AuditModel, ExamStateModel
+    UserModel, QuestionModel, PaperModel, AuditModel, ExamStateModel,
+    FacultyAssignmentModel, PaperSubmissionModel
 )
 from app.db.seed_data import SPM_SYLLABUS, RAW_QUESTIONS_DATA
 from app.core.auth import hash_password, generate_totp_secret, get_current_totp, get_totp_uri
@@ -72,6 +73,7 @@ class DataStore:
                 self._seed_multi_scheme_if_missing(db)
                 self._ensure_second_controller(db)
                 self._ensure_college_quorum_users(db)
+                self._ensure_faculty_assignments(db)
                 return  # Already seeded with 22CS51
 
             # Seed users with real bcrypt hashes and TOTP secrets
@@ -275,7 +277,8 @@ class DataStore:
                 "id": u.id, "email": u.email, "name": u.name, "role": u.role,
                 "institution": u.institution, "college_code": u.college_code,
                 "college_name": u.college_name, "totp_secret": u.totp_secret,
-                "password_hash": u.password_hash
+                "password_hash": u.password_hash,
+                "must_reset_password": bool(getattr(u, "must_reset_password", False)),
             }
         finally:
             db.close()
@@ -721,6 +724,67 @@ class DataStore:
             return self.get_exam_state()
         finally:
             db.close()
+
+    def _ensure_faculty_assignments(self, db: Session):
+        """Seed 3 faculty setters assigned to 22CS51 (Software Project Management)."""
+        faculties = [
+            {
+                "id": "USR-002",
+                "assign_id": "ASN-22CS51-01",
+                "email": "setter.sharma@git.edu",
+                "name": "Dr. Sharma",
+                "blind_alias": "Author #1",
+            },
+            {
+                "id": "USR-007",
+                "assign_id": "ASN-22CS51-02",
+                "email": "setter.kulkarni@git.edu",
+                "name": "Prof. Kulkarni",
+                "blind_alias": "Author #2",
+            },
+            {
+                "id": "USR-008",
+                "assign_id": "ASN-22CS51-03",
+                "email": "setter.desai@git.edu",
+                "name": "Dr. Desai",
+                "blind_alias": "Author #3",
+            },
+        ]
+        changed = False
+        for f in faculties:
+            if db.query(UserModel).filter(UserModel.email == f["email"]).count() == 0:
+                db.add(UserModel(
+                    id=f["id"],
+                    email=f["email"],
+                    name=f["name"],
+                    password_hash=hash_password("setter123"),
+                    role="SETTER",
+                    institution="KLS GIT Belagavi",
+                    college_code="",
+                    college_name="",
+                    totp_secret=generate_totp_secret(),
+                    must_reset_password=False,
+                ))
+                changed = True
+            if db.query(FacultyAssignmentModel).filter(
+                FacultyAssignmentModel.setter_email == f["email"],
+                FacultyAssignmentModel.course_code == "22CS51",
+            ).count() == 0:
+                db.add(FacultyAssignmentModel(
+                    id=f["assign_id"],
+                    setter_email=f["email"],
+                    name=f["name"],
+                    blind_alias=f["blind_alias"],
+                    department="CSE",
+                    scheme_year=2022,
+                    semester=5,
+                    course_code="22CS51",
+                    course_title="Software Project Management",
+                    status="ACTIVE",
+                ))
+                changed = True
+        if changed:
+            db.commit()
 
     def _ensure_college_quorum_users(self, db: Session):
         quorum_users = [

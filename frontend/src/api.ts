@@ -58,6 +58,94 @@ export const api = {
     return data
   },
 
+  async resetPassword(new_password: string) {
+    const res = await fetch(`${BASE_URL}/auth/reset-password`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ new_password })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Password reset failed')
+    }
+    return res.json()
+  },
+
+  async getFacultyAssignments(): Promise<{ assignments: import('./types').FacultyAssignment[] }> {
+    const res = await fetch(`${BASE_URL}/faculty/assignments`, { headers: getAuthHeaders() })
+    if (!res.ok) throw new Error('Failed to load faculty assignments')
+    return res.json()
+  },
+
+  async inviteFaculty(email: string, name?: string, course_code: string = '22CS51'): Promise<{
+    status: string
+    delivery_mode: string
+    email_preview: import('./types').InviteEmailPreview
+  }> {
+    const res = await fetch(`${BASE_URL}/faculty/invite`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ email, name, course_code })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Failed to send invite')
+    }
+    return res.json()
+  },
+
+  async submitFacultyPaper(payload: {
+    course_code: string
+    department: string
+    scheme_year: number
+    semester: number
+    filename: string
+    questions: any[]
+  }) {
+    const res = await fetch(`${BASE_URL}/faculty/submissions`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Submission failed')
+    }
+    return res.json()
+  },
+
+  async getFacultySubmissions(blind: boolean = true): Promise<{ submissions: import('./types').PaperSubmission[] }> {
+    const res = await fetch(`${BASE_URL}/faculty/submissions?blind=${blind}`, { headers: getAuthHeaders() })
+    if (!res.ok) throw new Error('Failed to load submissions')
+    return res.json()
+  },
+
+  async approveSubmission(submissionId: string, notes: string = '') {
+    const res = await fetch(`${BASE_URL}/faculty/submissions/${encodeURIComponent(submissionId)}/approve`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Approval failed')
+    }
+    return res.json()
+  },
+
+  async rejectSubmission(submissionId: string, notes: string = '') {
+    const res = await fetch(`${BASE_URL}/faculty/submissions/${encodeURIComponent(submissionId)}/reject`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Rejection failed')
+    }
+    return res.json()
+  },
+
   async getUsers(): Promise<User[]> {
     const res = await fetch(`${BASE_URL}/auth/users`, { headers: getAuthHeaders() })
     return res.json()
@@ -412,6 +500,23 @@ export const api = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
       throw new Error(err.detail || `OCR extraction failed (${res.status})`)
+    }
+    return res.json()
+  },
+
+  async checkOcrSubject(course_code: string, questions: string[]): Promise<{
+    course_code: string
+    mismatch_count: number
+    checks: import('./types').QuestionSyllabusCheck[]
+  }> {
+    const res = await fetch(`${BASE_URL}/questions/ocr/check-subject`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ course_code, questions })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Subject check failed')
     }
     return res.json()
   },

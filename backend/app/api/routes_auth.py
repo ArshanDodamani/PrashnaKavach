@@ -4,10 +4,12 @@ from typing import Optional, List
 from app.db.data_store import db
 from app.core.auth import (
     verify_password,
+    hash_password,
     create_access_token,
     verify_totp as verify_totp_code,
     get_current_user
 )
+from app.db.models import SessionLocal, UserModel
 
 router = APIRouter(prefix="/auth", tags=["Authentication & RBAC"])
 
@@ -19,6 +21,9 @@ class LoginRequest(BaseModel):
 class TOTPVerifyRequest(BaseModel):
     email: str
     totp_code: str
+
+class ResetPasswordRequest(BaseModel):
+    new_password: str
 
 @router.get("/users")
 def list_demo_users():
@@ -73,9 +78,38 @@ def login(req: LoginRequest):
             "role": user["role"],
             "institution": user.get("institution", ""),
             "college_code": user.get("college_code", ""),
-            "college_name": user.get("college_name", "")
+            "college_name": user.get("college_name", ""),
+            "must_reset_password": bool(user.get("must_reset_password", False)),
         }
     }
+
+@router.post("/reset-password")
+def reset_password(req: ResetPasswordRequest, current_user: Optional[dict] = Depends(get_current_user)):
+    """Forced first-login password reset endpoint."""
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    new_pw = (req.new_password or "").strip()
+    if len(new_pw) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters long.")
+    email = current_user.get("sub", "")
+    s = SessionLocal()
+    try:
+        u = s.query(UserModel).filter(UserModel.email == email).first()
+        if not u:
+            raise HTTPException(status_code=404, detail="User not found")
+        u.password_hash = hash_password(new_pw)
+        u.must_reset_password = False
+        s.commit()
+    finally:
+        s.close()
+
+    db.log_audit(
+        actor=email,
+        role=current_user.get("role", "SETTER"),
+        action="PASSWORD_RESET_COMPLETED",
+        details={"email": email},
+    )
+    return {"status": "success", "must_reset_password": False, "message": "Password updated successfully."}
 
 @router.get("/me")
 def get_current_authenticated_user(current_user: Optional[dict] = Depends(get_current_user)):

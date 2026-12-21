@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from pydantic import BaseModel
 
 from app.core.auth import require_role
-from app.db.data_store import db
+from app.db.data_store import COURSE_OFFERINGS, db
 from app.db.models import QuestionModel, SessionLocal
+from app.nlp.subject_detector import check_question_syllabus_match, detect_subject_from_ocr
 
 router = APIRouter(prefix="/questions/ocr", tags=["OCR Question Ingestion"])
 
@@ -39,6 +40,11 @@ def _get_max_file_mb() -> int:
 
 class OcrConfirmRequest(BaseModel):
     questions: List[Dict[str, Any]]
+    allow_mismatch: bool = False
+
+class OcrSubjectCheckRequest(BaseModel):
+    course_code: str
+    questions: List[str]
 
 
 def _validate_confirm_row(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -174,7 +180,45 @@ async def ocr_extract(
             detail = resp.text
         raise HTTPException(status_code=resp.status_code, detail=detail or "OCR extraction failed.")
 
-    return resp.json()
+    payload = resp.json()
+    drafts = payload.get("draft_questions", [])
+    detection = detect_subject_from_ocr(
+        filename=file.filename or "",
+        draft_questions=drafts,
+        offerings=COURSE_OFFERINGS,
+    )
+    detected_code = (detection.get("detected") or {}).get("course_code")
+    if detected_code:
+        for dq in drafts:
+            dq["syllabus_check"] = check_question_syllabus_match(
+                text=str(dq.get("text", "")),
+                target_course_code=detected_code,
+                offerings=COURSE_OFFERINGS,
+            )
+    payload["detected_subject"] = detection
+    return payload
+
+@router.post("/check-subject")
+def ocr_check_subject(
+    req: OcrSubjectCheckRequest,
+    user: dict = Depends(require_role("SETTER", "CONTROLLER")),
+):
+    """Re-check extracted questions against a manually chosen target course code."""
+    _ = user
+    checks = [
+        check_question_syllabus_match(
+            text=txt,
+            target_course_code=req.course_code,
+            offerings=COURSE_OFFERINGS,
+        )
+        for txt in req.questions
+    ]
+    mismatch_count = sum(1 for c in checks if c["status"] == "MISMATCH")
+    return {
+        "course_code": req.course_code.strip().upper(),
+        "mismatch_count": mismatch_count,
+        "checks": checks,
+    }
 
 
 @router.post("/confirm")
@@ -187,10 +231,33 @@ def ocr_confirm(
     results: List[Dict[str, Any]] = []
     saved_count = 0
     failed_count = 0
+    quarantined_count = 0
 
     for idx, raw_row in enumerate(req.questions):
         try:
             cleaned = _validate_confirm_row(raw_row)
+
+            # Hard anti-mixup guardrail: quarantine cross-subject contaminated questions
+            if not req.allow_mismatch:
+                syl_check = check_question_syllabus_match(
+                    text=cleaned["text"],
+                    target_course_code=cleaned["course_code"],
+                    offerings=COURSE_OFFERINGS,
+                )
+                if syl_check["status"] == "MISMATCH":
+                    quarantined_count += 1
+                    results.append(
+                        {
+                            "index": idx,
+                            "status": "quarantined",
+                            "question_id": None,
+                            "cleaned_text": cleaned["text"],
+                            "syllabus_check": syl_check,
+                            "error": f"Quarantined (cross-subject mismatch): {syl_check['reason']}",
+                        }
+                    )
+                    continue
+
             saved = db.add_question(cleaned)
             saved_count += 1
             qid = saved.get("id")
@@ -240,6 +307,7 @@ def ocr_confirm(
 
     return {
         "saved_count": saved_count,
+        "quarantined_count": quarantined_count,
         "failed_count": failed_count,
         "results": results,
     }

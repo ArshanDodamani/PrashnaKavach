@@ -30,7 +30,8 @@ export const Header: React.FC<HeaderProps> = ({
   }[currentUser?.role || 'CONTROLLER']
 
   const allTabs = [
-    { id: 'ocr_ingest', label: 'OCR Scan & Ingest', allowedRoles: ['CONTROLLER', 'SETTER'] },
+    { id: 'submissions', label: 'Faculty & Submissions', allowedRoles: ['CONTROLLER'] },
+    { id: 'ocr_ingest', label: 'OCR Scan & Submit', allowedRoles: ['SETTER', 'CONTROLLER'] },
     { id: 'authoring', label: 'Author Question', allowedRoles: ['SETTER'] },
     { id: 'assembly', label: 'Paper Assembly', allowedRoles: ['CONTROLLER'] },
     { id: 'metrics', label: 'Bias & Metrics', allowedRoles: ['CONTROLLER', 'DEAN'] },

@@ -6,6 +6,58 @@ export interface User {
   institution?: string
   college_code?: string
   college_name?: string
+  must_reset_password?: boolean
+}
+
+export interface FacultyAssignment {
+  id: string
+  setter_email: string
+  name: string
+  blind_alias: string
+  department: string
+  scheme_year: number
+  semester: number
+  course_code: string
+  course_title: string
+  status: 'ACTIVE' | 'INVITED' | 'SUBMITTED' | 'APPROVED'
+  last_invited_at: string
+  must_reset_password: boolean
+}
+
+export interface InviteEmailPreview {
+  to: string
+  name: string
+  subject: string
+  temp_password: string
+  course_code: string
+  blind_alias: string
+  body: string
+}
+
+export interface PaperSubmission {
+  submission_id: string
+  author_label: string
+  author_email: string
+  blind_alias: string
+  is_blinded: boolean
+  department: string
+  scheme_year: number
+  semester: number
+  course_code: string
+  filename: string
+  question_count: number
+  questions: Array<{
+    text: string
+    module_no: number
+    marks: number
+    co: string
+    bloom: string
+    po_tags?: string[]
+  }>
+  status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+  review_notes: string
+  submitted_at: string
+  reviewed_at: string
 }
 
 export interface QuorumApproval {
@@ -240,6 +292,26 @@ export interface OcrHealthResponse {
   vl_enabled?: boolean
 }
 
+export interface QuestionSyllabusCheck {
+  status: 'MATCH' | 'WARN' | 'MISMATCH'
+  target_course_code: string
+  target_hits: number
+  best_other_code: string | null
+  best_other_title: string | null
+  best_other_hits: number
+  reason: string
+}
+
+export interface SubjectDetectionResult {
+  detected: CourseScope | null
+  confidence: number
+  confidence_level: 'HIGH' | 'MEDIUM' | 'LOW'
+  signals: string[]
+  conflict: boolean
+  conflict_message: string | null
+  candidates: Array<CourseScope & { score: number; keyword_hits: number }>
+}
+
 export interface OcrDraftQuestion {
   temp_id: string
   text: string
@@ -257,6 +329,7 @@ export interface OcrDraftQuestion {
   confidence: number | null
   needs_review: boolean
   warnings: string[]
+  syllabus_check?: QuestionSyllabusCheck
 }
 
 export interface OcrExtractResponse {
@@ -265,11 +338,12 @@ export interface OcrExtractResponse {
   page_count: number
   engine_used: string
   draft_questions: OcrDraftQuestion[]
+  detected_subject?: SubjectDetectionResult
 }
 
 export interface OcrConfirmRowResult {
   index: number
-  status: 'saved' | 'failed'
+  status: 'saved' | 'failed' | 'quarantined'
   question_id: string | null
   cleaned_text?: string
   is_duplicate_cluster?: boolean
@@ -278,6 +352,7 @@ export interface OcrConfirmRowResult {
   calibrated_difficulty?: number
   z_score?: number
   difficulty_label?: string
+  syllabus_check?: QuestionSyllabusCheck
   encrypted_preview?: {
     algorithm: string
     ciphertext_preview: string
@@ -305,6 +380,7 @@ export interface CourseOffering extends CourseScope {
 
 export interface OcrConfirmResponse {
   saved_count: number
+  quarantined_count?: number
   failed_count: number
   results: OcrConfirmRowResult[]
 }

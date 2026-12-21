@@ -35,7 +35,44 @@ class UserModel(Base):
     college_code = Column(String, default="")
     college_name = Column(String, default="")
     totp_secret = Column(String, nullable=False)
+    must_reset_password = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class FacultyAssignmentModel(Base):
+    __tablename__ = "faculty_assignments"
+
+    id = Column(String, primary_key=True)
+    setter_email = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    blind_alias = Column(String, nullable=False)  # Author #1, Author #2, Author #3
+    department = Column(String, default="CSE")
+    scheme_year = Column(Integer, default=2022)
+    semester = Column(Integer, default=5)
+    course_code = Column(String, default="22CS51", index=True)
+    course_title = Column(String, default="Software Project Management")
+    status = Column(String, default="ACTIVE")  # ACTIVE, INVITED, SUBMITTED, APPROVED
+    last_invited_at = Column(String, default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class PaperSubmissionModel(Base):
+    __tablename__ = "paper_submissions"
+
+    submission_id = Column(String, primary_key=True)
+    setter_email = Column(String, nullable=False, index=True)
+    setter_name = Column(String, nullable=False)
+    blind_alias = Column(String, nullable=False)
+    department = Column(String, default="CSE")
+    scheme_year = Column(Integer, default=2022)
+    semester = Column(Integer, default=5)
+    course_code = Column(String, default="22CS51", index=True)
+    filename = Column(String, default="scanned_paper.pdf")
+    questions_json = Column(Text, nullable=False)
+    question_count = Column(Integer, default=0)
+    status = Column(String, default="PENDING_REVIEW")  # PENDING_REVIEW, APPROVED, REJECTED
+    review_notes = Column(Text, default="")
+    submitted_at = Column(String, nullable=False)
+    reviewed_at = Column(String, default="")
+    reviewed_by = Column(String, default="")
 
 class QuestionModel(Base):
     __tablename__ = "questions"
@@ -124,6 +161,7 @@ def init_db():
         ("papers", "department", "TEXT DEFAULT 'CSE'"),
         ("papers", "scheme_year", "INTEGER DEFAULT 2022"),
         ("papers", "semester", "INTEGER DEFAULT 5"),
+        ("users", "must_reset_password", "BOOLEAN DEFAULT 0"),
     ]
     from sqlalchemy import text
     with engine.begin() as conn:

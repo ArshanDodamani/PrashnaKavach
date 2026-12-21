@@ -241,6 +241,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     <span>Senior Faculty (GIT):</span>
                     <span>senior.faculty@git.edu / faculty123</span>
                   </div>
+                  <div className="flex justify-between pt-1 border-t border-zinc-200">
+                    <span>Setters (22CS51):</span>
+                    <span>setter.sharma / kulkarni / desai@git.edu</span>
+                  </div>
                 </div>
 
                 <button

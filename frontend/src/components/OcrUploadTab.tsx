@@ -19,6 +19,7 @@ import {
   OcrConfirmResponse,
   OcrDraftQuestion,
   OcrHealthResponse,
+  SubjectDetectionResult,
   User,
 } from '../types'
 import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
@@ -36,7 +37,7 @@ interface EditableDraftRow extends OcrDraftQuestion {
   selected: boolean
   poTagsInput: string
   unsupportedMarkNote: string | null
-  confirmStatus?: 'saved' | 'failed'
+  confirmStatus?: 'saved' | 'failed' | 'quarantined'
   confirmQuestionId?: string | null
   confirmError?: string | null
   confirmDuplicate?: boolean
@@ -53,13 +54,14 @@ const ACCEPTED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp']
 function toEditableRow(item: OcrDraftQuestion): EditableDraftRow {
   const hasUnsupportedMark =
     item.marks !== null && !ALLOWED_MARKS.includes(item.marks)
+  const isMismatch = item.syllabus_check?.status === 'MISMATCH'
   return {
     ...item,
     marks: hasUnsupportedMark ? null : item.marks,
     unsupportedMarkNote: hasUnsupportedMark
       ? `OCR detected ${item.marks} marks; backend requires {2, 6, 8, 10, 12, 16, 20}.`
       : null,
-    selected: true,
+    selected: !isMismatch,
     poTagsInput: (item.po_tags || []).join(', '),
   }
 }
@@ -118,10 +120,16 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
   const [health, setHealth] = useState<OcrHealthResponse | null>(null)
   const [checkingHealth, setCheckingHealth] = useState(false)
 
+  const isSetter = currentUser?.role === 'SETTER'
+  const [submittingToVtu, setSubmittingToVtu] = useState(false)
+  const [vtuSubmitBanner, setVtuSubmitBanner] = useState<string | null>(null)
   const [defaultSetterId, setDefaultSetterId] = useState(
     currentUser?.email || 'SETTER_SHARMA'
   )
   const [scope, setScope] = useState<CourseScope>(DEFAULT_COURSE_OPTIONS[0])
+  const [showManualScope, setShowManualScope] = useState(false)
+  const [detectedSubject, setDetectedSubject] = useState<SubjectDetectionResult | null>(null)
+  const [checkingSubject, setCheckingSubject] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -197,6 +205,17 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
         pages: res.page_count,
         fileType: res.file_type,
       })
+      if (res.detected_subject) {
+        setDetectedSubject(res.detected_subject)
+        if (res.detected_subject.detected) {
+          setScope(res.detected_subject.detected)
+          setShowManualScope(Boolean(res.detected_subject.conflict))
+        } else {
+          setShowManualScope(true)
+        }
+      } else {
+        setDetectedSubject(null)
+      }
       setRows(res.draft_questions.map(toEditableRow))
     } catch (err: any) {
       setExtractError(err?.message || 'OCR extraction failed.')
@@ -258,9 +277,49 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
     setRows(prev => prev.map(r => ({ ...r, selected: !allSelected })))
   }
 
+  const handleScopeChange = async (newScope: CourseScope) => {
+    setScope(newScope)
+    if (rows.length === 0) return
+    setCheckingSubject(true)
+    try {
+      const checkRes = await api.checkOcrSubject(
+        newScope.course_code,
+        rows.map(r => r.text)
+      )
+      setRows(prev =>
+        prev.map((r, idx) => {
+          const check = checkRes.checks[idx]
+          if (!check) return r
+          return {
+            ...r,
+            syllabus_check: check,
+            selected: check.status === 'MISMATCH' ? false : r.selected,
+          }
+        })
+      )
+      if (detectedSubject) {
+        setDetectedSubject({
+          ...detectedSubject,
+          conflict: false,
+          conflict_message: null,
+        })
+      }
+    } catch {
+      // keep existing checks if endpoint unavailable
+    } finally {
+      setCheckingSubject(false)
+    }
+  }
+
   const selectedRows = rows.filter(r => r.selected)
-  const readyRows = selectedRows.filter(isRowReady)
-  const missingCount = selectedRows.length - readyRows.length
+  const selectedMismatchRows = selectedRows.filter(
+    r => r.syllabus_check?.status === 'MISMATCH'
+  )
+  const readyRows = selectedRows.filter(
+    r => isRowReady(r) && r.syllabus_check?.status !== 'MISMATCH'
+  )
+  const missingCount = selectedRows.length - readyRows.length - selectedMismatchRows.length
+  const totalMismatchCount = rows.filter(r => r.syllabus_check?.status === 'MISMATCH').length
 
   const handleConfirm = async () => {
     if (readyRows.length === 0) return
@@ -341,6 +400,41 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
     }
   }
 
+  const handleSubmitToVtu = async () => {
+    if (readyRows.length === 0) return
+    setSubmittingToVtu(true)
+    setConfirmError(null)
+    setVtuSubmitBanner(null)
+    try {
+      const payload = readyRows.map(r => ({
+        text: r.text.trim(),
+        module_no: Number(r.module_no),
+        marks: Number(r.marks),
+        co: String(r.co),
+        bloom: String(r.bloom),
+        po_tags: r.poTagsInput
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean),
+      }))
+      const res = await api.submitFacultyPaper({
+        course_code: scope.course_code,
+        department: scope.department,
+        scheme_year: scope.scheme_year,
+        semester: scope.semester,
+        filename: selectedFile?.name || 'scanned_paper.pdf',
+        questions: payload,
+      })
+      setVtuSubmitBanner(
+        `Submitted ${res.question_count} question(s) to VTU Exam Controller as ${res.blind_alias} (ID: ${res.submission_id}). Awaiting blind review & approval.`
+      )
+    } catch (err: any) {
+      setConfirmError(err?.message || 'Submission to VTU failed.')
+    } finally {
+      setSubmittingToVtu(false)
+    }
+  }
+
   const isOnline = health?.status === 'ok'
 
   return (
@@ -382,9 +476,89 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           </div>
         </div>
 
-        {/* Subject / Scheme / Branch Scope */}
-        <div className="pt-4">
-          <SubjectScopeSelector value={scope} onChange={setScope} />
+        {/* Smart Auto-Detect Subject Banner (replaces 4 always-visible dropdowns) */}
+        <div className="pt-4 space-y-3">
+          {detectedSubject?.detected ? (
+            <div
+              className={`rounded-md border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+                detectedSubject.conflict
+                  ? 'bg-red-50/70 border-red-300'
+                  : detectedSubject.confidence_level === 'HIGH'
+                  ? 'bg-emerald-50/50 border-emerald-200'
+                  : 'bg-amber-50/60 border-amber-200'
+              }`}
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-[#0F172A]">
+                    Detected Subject:
+                  </span>
+                  <span className="font-mono font-bold text-[#0F172A]">
+                    {scope.course_code}
+                  </span>
+                  <span className="text-[#0F172A] font-medium">
+                    {scope.course_title || detectedSubject.detected.course_title}
+                  </span>
+                  <span className="text-zinc-500 font-mono text-[11px]">
+                    ({scope.department} · {scope.scheme_year} Sem {scope.semester})
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                      detectedSubject.conflict
+                        ? 'bg-red-100 border-red-300 text-red-800'
+                        : detectedSubject.confidence_level === 'HIGH'
+                        ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                        : 'bg-amber-100 border-amber-300 text-amber-800'
+                    }`}
+                  >
+                    {detectedSubject.confidence}% {detectedSubject.conflict ? 'CONFLICT' : detectedSubject.confidence_level}
+                  </span>
+                  {checkingSubject && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-500" />
+                  )}
+                </div>
+
+                {detectedSubject.conflict && detectedSubject.conflict_message ? (
+                  <p className="text-[11px] font-semibold text-red-700 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{detectedSubject.conflict_message}</span>
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-zinc-600 font-mono">
+                    {detectedSubject.signals.join(' · ')}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowManualScope(v => !v)}
+                className="px-3 py-1 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-medium text-[#0F172A] transition shrink-0"
+              >
+                {showManualScope ? 'Hide Selector' : 'Change Subject'}
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-md border border-zinc-200 bg-[#F8FAFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-zinc-600">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <span>
+                  <strong className="text-[#0F172A]">Smart Auto-Detect Active:</strong> drop any PDF and the system will identify the course code, scheme, semester &amp; check syllabus match automatically.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowManualScope(v => !v)}
+                className="text-xs font-medium text-[#1D4ED8] hover:underline shrink-0"
+              >
+                {showManualScope ? 'Hide manual override' : `Manual override (${scope.course_code})`}
+              </button>
+            </div>
+          )}
+
+          {showManualScope && (
+            <SubjectScopeSelector value={scope} onChange={handleScopeChange} />
+          )}
         </div>
 
         {/* Upload & Options */}
@@ -437,17 +611,20 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           <div className="lg:col-span-4 flex flex-col justify-between gap-4 bg-zinc-50/70 border border-zinc-200 rounded-md p-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-[#0F172A]">
-                Default Setter ID
+                {isSetter ? 'Verified Faculty Author (JWT-Locked)' : 'Default Setter ID'}
               </label>
               <input
                 type="text"
-                value={defaultSetterId}
-                onChange={e => setDefaultSetterId(e.target.value)}
+                value={isSetter ? (currentUser?.email || defaultSetterId) : defaultSetterId}
+                onChange={e => !isSetter && setDefaultSetterId(e.target.value)}
+                readOnly={isSetter}
                 placeholder="e.g. SETTER_SHARMA"
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8]"
+                className={`w-full px-3 py-2 text-xs font-mono border border-zinc-300 rounded focus:outline-none focus:border-[#1D4ED8] ${isSetter ? 'bg-zinc-100 text-zinc-700 cursor-not-allowed' : 'bg-white'}`}
               />
               <p className="text-[11px] text-zinc-500">
-                Applied to extracted rows and editable per question below.
+                {isSetter
+                  ? 'Assigned to 22CS51 · Bound to your authenticated login for bias calibration.'
+                  : 'Applied to extracted rows and editable per question below.'}
               </p>
             </div>
 
@@ -519,6 +696,14 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
         </div>
       </div>
 
+      {/* Faculty Submission Confirmation Banner */}
+      {vtuSubmitBanner && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-md px-5 py-3.5 text-xs text-emerald-900 font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+          <span>{vtuSubmitBanner}</span>
+        </div>
+      )}
+
       {/* Confirmation Result Banner */}
       {confirmSummary && (
         <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-3">
@@ -526,7 +711,9 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
               <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               <span>
-                Import Summary: {confirmSummary.saved_count} saved, {confirmSummary.failed_count} failed
+                Import Summary: {confirmSummary.saved_count} saved
+                {confirmSummary.quarantined_count ? `, ${confirmSummary.quarantined_count} quarantined (mismatch)` : ''}
+                , {confirmSummary.failed_count} failed
               </span>
             </div>
             <button
@@ -557,6 +744,10 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       {res.status === 'saved' ? (
                         <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-emerald-700 font-semibold">
                           Saved
+                        </span>
+                      ) : res.status === 'quarantined' ? (
+                        <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                          Quarantined
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 text-red-700 font-semibold">
@@ -636,7 +827,32 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                       Item #{idx + 1} (Page {row.source_page})
                     </span>
                     {confidenceBadge(row.confidence)}
-                    {(row.needs_review || !ready) && row.confirmStatus !== 'saved' && (
+                    {row.syllabus_check?.status === 'MISMATCH' && (
+                      <span
+                        className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-50 border border-red-300 text-red-800 inline-flex items-center gap-1"
+                        title={row.syllabus_check.reason}
+                      >
+                        <AlertTriangle className="w-3 h-3" />
+                        Mismatch → looks like {row.syllabus_check.best_other_code}
+                      </span>
+                    )}
+                    {row.syllabus_check?.status === 'WARN' && (
+                      <span
+                        className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800"
+                        title={row.syllabus_check.reason}
+                      >
+                        Verify syllabus
+                      </span>
+                    )}
+                    {row.syllabus_check?.status === 'MATCH' && (
+                      <span
+                        className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800"
+                        title={row.syllabus_check.reason}
+                      >
+                        Syllabus OK
+                      </span>
+                    )}
+                    {(row.needs_review || !ready) && row.confirmStatus !== 'saved' && row.syllabus_check?.status !== 'MISMATCH' && (
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-amber-700 inline-flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" />
                         Needs Review
@@ -867,29 +1083,56 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
               <span className="font-mono font-semibold">{selectedRows.length}</span> selected |{' '}
               <span className="font-mono font-semibold text-emerald-700">{readyRows.length}</span> ready |{' '}
               <span className="font-mono font-semibold text-amber-700">{missingCount}</span> missing required fields
+              {totalMismatchCount > 0 && (
+                <span className="ml-2 px-2 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 font-mono text-[11px] font-semibold">
+                  {totalMismatchCount} cross-subject mismatch quarantined
+                </span>
+              )}
               {confirmError && (
                 <span className="ml-3 text-red-700 font-semibold">{confirmError}</span>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={confirming || readyRows.length === 0}
-              className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-zinc-300 text-white text-xs font-medium transition flex items-center gap-2"
-            >
-              {confirming ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Sealing & Saving...</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirm & Ingest {readyRows.length} Ready Question(s)</span>
-                </>
-              )}
-            </button>
+            {isSetter ? (
+              <button
+                type="button"
+                onClick={handleSubmitToVtu}
+                disabled={submittingToVtu || readyRows.length === 0 || Boolean(detectedSubject?.conflict)}
+                className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-zinc-300 text-white text-xs font-medium transition flex items-center gap-2"
+              >
+                {submittingToVtu ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Submitting to VTU...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Submit {readyRows.length} Question(s) to VTU for Review</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConfirm}
+                disabled={confirming || readyRows.length === 0 || Boolean(detectedSubject?.conflict)}
+                title={detectedSubject?.conflict ? 'Resolve header/content subject conflict before pushing to DB' : undefined}
+                className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-zinc-300 text-white text-xs font-medium transition flex items-center gap-2"
+              >
+                {confirming ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Sealing & Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Confirm & Ingest {readyRows.length} Ready Question(s)</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       )}

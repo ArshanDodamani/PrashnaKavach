@@ -8,23 +8,24 @@ import { ReleaseTab } from './components/ReleaseTab'
 import { EmergencyTab } from './components/EmergencyTab'
 import { AuditTab } from './components/AuditTab'
 import { OcrUploadTab } from './components/OcrUploadTab'
+import { FacultySubmissionsTab } from './components/FacultySubmissionsTab'
 import { BankModal } from './components/BankModal'
 import { api } from './api'
 import { User, Paper, ExamState } from './types'
 import { ShieldAlert, ArrowRight, Shield } from 'lucide-react'
 
 const ROLE_TABS: Record<User['role'], string[]> = {
-  SETTER: ['authoring', 'ocr_ingest'],
-  CONTROLLER: ['ocr_ingest', 'assembly', 'metrics', 'emergency', 'audit'],
+  SETTER: ['ocr_ingest', 'authoring'],
+  CONTROLLER: ['submissions', 'ocr_ingest', 'assembly', 'metrics', 'emergency', 'audit'],
   DEAN: ['release', 'metrics', 'audit'],
   DEPUTY_DEAN: ['release'],
   SENIOR_FACULTY: ['release'],
 }
 
 function getDefaultTabForRole(role?: User['role']): string {
-  if (role === 'SETTER') return 'authoring'
+  if (role === 'SETTER') return 'ocr_ingest'
   if (role === 'DEAN' || role === 'DEPUTY_DEAN' || role === 'SENIOR_FACULTY') return 'release'
-  return 'assembly'
+  return 'submissions'
 }
 
 export function App() {
@@ -35,6 +36,10 @@ export function App() {
   const [activeTab, setActiveTab] = useState<string>(getDefaultTabForRole(initialUser?.role))
   const [bankModalOpen, setBankModalOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
 
   const loadInitialData = async () => {
     if (!api.getStoredToken()) {
@@ -129,6 +134,89 @@ export function App() {
     return <LoginPage onLoginSuccess={handleLoginSuccess} />
   }
 
+  // Forced password reset on first login after VTU temp-password invite
+  if (currentUser.must_reset_password) {
+    const handleForceReset = async (e: React.FormEvent) => {
+      e.preventDefault()
+      setResetError(null)
+      if (newPassword.trim().length < 6) {
+        setResetError('Password must be at least 6 characters.')
+        return
+      }
+      if (newPassword !== confirmPassword) {
+        setResetError('Passwords do not match.')
+        return
+      }
+      setResetting(true)
+      try {
+        await api.resetPassword(newPassword.trim())
+        const updated = { ...currentUser, must_reset_password: false }
+        localStorage.setItem('pk_user', JSON.stringify(updated))
+        setCurrentUser(updated)
+        setNewPassword('')
+        setConfirmPassword('')
+      } catch (err: any) {
+        setResetError(err?.message || 'Failed to reset password')
+      } finally {
+        setResetting(false)
+      }
+    }
+
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4 font-sans">
+        <div className="bg-white border border-zinc-200 rounded-lg max-w-md w-full p-7 space-y-5 shadow-sm">
+          <div className="space-y-1">
+            <h1 className="font-serif text-2xl font-normal text-[#0F172A]">Set New Password</h1>
+            <p className="text-xs text-zinc-500">
+              First-login security check for <strong className="font-mono text-[#0F172A]">{currentUser.email}</strong>. Replace your temporary password to enter the portal.
+            </p>
+          </div>
+          {resetError && (
+            <div className="p-3 rounded bg-red-50 border border-red-200 text-xs text-red-700">{resetError}</div>
+          )}
+          <form onSubmit={handleForceReset} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1">New Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full px-3 py-2 rounded border border-zinc-300 text-sm font-mono focus:outline-none focus:border-[#0F172A]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1">Confirm New Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-3 py-2 rounded border border-zinc-300 text-sm font-mono focus:outline-none focus:border-[#0F172A]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={resetting}
+              className="w-full py-2.5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition disabled:opacity-50"
+            >
+              {resetting ? 'Updating Password...' : 'Save Password & Enter Dashboard'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full py-1.5 text-xs text-zinc-500 hover:text-[#0F172A]"
+            >
+              Sign out
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
   const activePaper =
     papers.find(
       p =>
@@ -177,6 +265,9 @@ export function App() {
           </div>
         ) : (
           <>
+            {effectiveTab === 'submissions' && (
+              <FacultySubmissionsTab onApproved={handleStateRefresh} />
+            )}
             {effectiveTab === 'assembly' && (
               <AssemblyTab
                 papers={papers}

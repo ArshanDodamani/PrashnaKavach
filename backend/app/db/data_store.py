@@ -71,6 +71,7 @@ class DataStore:
                     ]
                 self._seed_multi_scheme_if_missing(db)
                 self._ensure_second_controller(db)
+                self._ensure_college_quorum_users(db)
                 return  # Already seeded with 22CS51
 
             # Seed users with real bcrypt hashes and TOTP secrets
@@ -100,6 +101,22 @@ class DataStore:
                     "id": "USR-003", "email": "dean.git@git.edu",
                     "name": "Dean Examinations / CoE", "role": "DEAN",
                     "password": "dean123",
+                    "institution": "",
+                    "college_code": "2GI",
+                    "college_name": "KLS Gogte Institute of Technology, Belagavi"
+                },
+                {
+                    "id": "USR-005", "email": "deputy.dean@git.edu",
+                    "name": "Deputy Exam Dean (KLS GIT)", "role": "DEPUTY_DEAN",
+                    "password": "deputy123",
+                    "institution": "",
+                    "college_code": "2GI",
+                    "college_name": "KLS Gogte Institute of Technology, Belagavi"
+                },
+                {
+                    "id": "USR-006", "email": "senior.faculty@git.edu",
+                    "name": "Senior Faculty Representative (KLS GIT)", "role": "SENIOR_FACULTY",
+                    "password": "faculty123",
                     "institution": "",
                     "college_code": "2GI",
                     "college_name": "KLS Gogte Institute of Technology, Belagavi"
@@ -701,6 +718,96 @@ class DataStore:
                     {"course_code": es.course_code, "active_released_set": "SET A"},
                 )
                 db.commit()
+            return self.get_exam_state()
+        finally:
+            db.close()
+
+    def _ensure_college_quorum_users(self, db: Session):
+        quorum_users = [
+            {
+                "id": "USR-005",
+                "email": "deputy.dean@git.edu",
+                "name": "Deputy Exam Dean (KLS GIT)",
+                "password": "deputy123",
+                "role": "DEPUTY_DEAN",
+                "college_code": "2GI",
+                "college_name": "KLS Gogte Institute of Technology, Belagavi",
+            },
+            {
+                "id": "USR-006",
+                "email": "senior.faculty@git.edu",
+                "name": "Senior Faculty Representative (KLS GIT)",
+                "password": "faculty123",
+                "role": "SENIOR_FACULTY",
+                "college_code": "2GI",
+                "college_name": "KLS Gogte Institute of Technology, Belagavi",
+            },
+        ]
+        changed = False
+        for u in quorum_users:
+            if db.query(UserModel).filter(UserModel.email == u["email"]).count() == 0:
+                db.add(UserModel(
+                    id=u["id"],
+                    email=u["email"],
+                    name=u["name"],
+                    password_hash=hash_password(u["password"]),
+                    role=u["role"],
+                    institution="",
+                    college_code=u["college_code"],
+                    college_name=u["college_name"],
+                    totp_secret=generate_totp_secret(),
+                ))
+                changed = True
+        if changed:
+            db.commit()
+
+    def activate_set_b_central(
+        self,
+        controller_id: str,
+        details: str,
+        source: str = "VTU_CENTRAL_COMMAND",
+    ) -> Dict:
+        """
+        Single-button VTU Central Command revocation:
+        Immediately deprecates Set A and activates Emergency Set B across all institutions.
+        """
+        db = SessionLocal()
+        try:
+            es = db.query(ExamStateModel).first()
+            if not es:
+                raise ValueError("Exam state not initialized")
+
+            es.leak_alert_active = True
+            es.is_set_a_revoked = True
+            es.active_released_set = "SET B"
+            es.leak_report_json = json.dumps({
+                "reported_by": controller_id,
+                "first_approver": controller_id,
+                "first_approver_id": controller_id,
+                "second_approver": "VTU Central Command Authority",
+                "second_approver_id": controller_id,
+                "source": source,
+                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "approved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "approval_notes": "Central VTU revocation executed. All institutions must re-fetch Set B using 2-of-3 quorum.",
+                "details": details,
+                "status": "SET_A_REVOKED_SET_B_ACTIVATED",
+            })
+
+            for pm in db.query(PaperModel).all():
+                data = json.loads(pm.payload_json)
+                if data.get("set_type") == "SET A":
+                    data["status"] = "REVOKED_DUE_TO_LEAK"
+                elif data.get("set_type") == "SET B":
+                    data["status"] = "ACTIVATED_EMERGENCY_RELEASE"
+                pm.payload_json = json.dumps(data)
+                pm.status = data["status"]
+
+            self._persist_audit(
+                db, controller_id, "CONTROLLER", "VTU_CENTRAL_SET_B_ACTIVATED",
+                {"source": source, "details": details, "set_a_status": "DEPRECATED", "active_set": "SET B"}
+            )
+            db.commit()
             return self.get_exam_state()
         finally:
             db.close()

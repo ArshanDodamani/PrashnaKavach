@@ -6,11 +6,12 @@ from app.core.auth import require_role
 from app.db.data_store import db
 from app.assembly.cp_sat_solver import cp_sat_engine
 from fair_assembly_engine.checker_mode import audit_draft_paper
+from fair_assembly_engine.fairness_metrics import compute_paper_fairness_metrics
 
 router = APIRouter(prefix="/assembly", tags=["Paper Assembly Engine (CP-SAT)"])
 
 class GeneratePapersRequest(BaseModel):
-    max_historical_reuse: float = 0.20
+    max_historical_reuse: float = 0.40
     department: str = "CSE"
     scheme_year: int = 2022
     semester: int = 5
@@ -18,7 +19,7 @@ class GeneratePapersRequest(BaseModel):
     course_title: Optional[str] = None
 
 class BatchGenerateRequest(BaseModel):
-    max_historical_reuse: float = 0.20
+    max_historical_reuse: float = 0.40
     department: Optional[str] = None
     scheme_year: Optional[int] = None
     semester: Optional[int] = None
@@ -90,6 +91,13 @@ def generate_papers(req: GeneratePapersRequest, user: dict = Depends(require_rol
     set_a_reuse_pct = round(set_a["historical_reuse_ratio"] * 100, 1)
     set_b_reuse_pct = round(set_b["historical_reuse_ratio"] * 100, 1)
 
+    set_a["fairness_report"] = compute_paper_fairness_metrics(
+        set_a, max_historical_reuse=req.max_historical_reuse
+    )
+    set_b["fairness_report"] = compute_paper_fairness_metrics(
+        set_b, max_historical_reuse=req.max_historical_reuse
+    )
+
     db.log_audit(
         actor="EXAM_CONTROLLER",
         role="CONTROLLER",
@@ -101,6 +109,9 @@ def generate_papers(req: GeneratePapersRequest, user: dict = Depends(require_rol
             "shared_concepts_count": len(concept_intersection),
             "set_a_reuse_ratio": set_a["historical_reuse_ratio"],
             "set_b_reuse_ratio": set_b["historical_reuse_ratio"],
+            "max_historical_reuse_cap": req.max_historical_reuse,
+            "set_a_anti_bias_score": set_a["fairness_report"]["anti_bias_score"],
+            "set_b_anti_bias_score": set_b["fairness_report"]["anti_bias_score"],
             "solve_time_ms": solve_time_ms
         }
     )
@@ -113,10 +124,13 @@ def generate_papers(req: GeneratePapersRequest, user: dict = Depends(require_rol
             "paper_version": set_a.get("version", 1),
             "shared_concepts_between_sets": len(concept_intersection),
             "zero_overlap_guarantee": len(concept_intersection) == 0,
+            "pyq_cap_percent": round(req.max_historical_reuse * 100, 1),
             "set_a_reuse_percent": set_a_reuse_pct,
             "set_b_reuse_percent": set_b_reuse_pct,
             "set_a_freshness": f"{round(100 - set_a_reuse_pct, 1)}% new",
-            "set_b_freshness": f"{round(100 - set_b_reuse_pct, 1)}% new"
+            "set_b_freshness": f"{round(100 - set_b_reuse_pct, 1)}% new",
+            "set_a_anti_bias_score": set_a["fairness_report"]["anti_bias_score"],
+            "set_b_anti_bias_score": set_b["fairness_report"]["anti_bias_score"],
         },
         "set_a": set_a,
         "set_b": set_b
@@ -188,9 +202,38 @@ def batch_generate_papers(req: BatchGenerateRequest, user: dict = Depends(requir
 
 
 @router.get("/papers")
-def list_papers(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN"))):
+def list_papers(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
     _ = user
-    return list(db.active_papers.values())
+    papers = []
+    for p in db.active_papers.values():
+        enriched = dict(p)
+        if not enriched.get("fairness_report"):
+            enriched["fairness_report"] = compute_paper_fairness_metrics(
+                enriched, max_historical_reuse=0.40
+            )
+        papers.append(enriched)
+    return papers
+
+@router.get("/papers/{paper_id}/fairness")
+def get_paper_fairness(
+    paper_id: str,
+    max_historical_reuse: float = 0.40,
+    user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN")),
+):
+    _ = user
+    """Compute or return fairness, anti-bias, weightage, PYQ overlap, and expected performance metrics for a paper."""
+    paper = db.active_papers.get(paper_id)
+    if not paper:
+        raise HTTPException(status_code=404, detail=f"Paper '{paper_id}' not found.")
+    report = compute_paper_fairness_metrics(
+        paper, max_historical_reuse=max_historical_reuse
+    )
+    return {
+        "paper_id": paper_id,
+        "set_type": paper.get("set_type"),
+        "course_code": paper.get("course_code"),
+        "fairness_report": report,
+    }
 
 @router.post("/checker-mode")
 def run_checker_mode(req: CheckerModeRequest, user: dict = Depends(require_role("CONTROLLER", "SETTER"))):

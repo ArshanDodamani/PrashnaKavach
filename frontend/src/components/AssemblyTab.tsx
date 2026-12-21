@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers } from 'lucide-react'
 import { CourseOffering, CourseScope, ExamState, Paper, Question } from '../types'
 import { api } from '../api'
-import { PipelineFlowchart } from './PipelineFlowchart'
+import { AssemblyProvenance } from './AssemblyProvenance'
 import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
 
 interface AssemblyTabProps {
@@ -10,9 +10,10 @@ interface AssemblyTabProps {
   examState?: ExamState | null
   onPapersGenerated: (setA: Paper, setB: Paper) => void
   onPapersRefresh?: () => void
+  onOpenMetrics?: () => void
 }
 
-export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onPapersGenerated, onPapersRefresh }) => {
+export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onPapersGenerated, onPapersRefresh, onOpenMetrics }) => {
   const [loading, setLoading] = useState(false)
   const [batchLoading, setBatchLoading] = useState(false)
   const [batchSummary, setBatchSummary] = useState<string | null>(null)
@@ -29,6 +30,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
   const [metrics, setMetrics] = useState<any>(null)
   const [checkerLoading, setCheckerLoading] = useState(false)
   const [checkerResult, setCheckerResult] = useState<any>(null)
+  const [pyqCapPercent, setPyqCapPercent] = useState<number>(40)
   const [error, setError] = useState<string | null>(null)
 
   const refreshOfferings = async () => {
@@ -62,7 +64,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
     setError(null)
     setBatchSummary(null)
     try {
-      const res = await api.generatePapers(0.20, scope)
+      const res = await api.generatePapers(pyqCapPercent / 100, scope)
       setMetrics(res.solver_metrics)
       onPapersGenerated(res.set_a, res.set_b)
       refreshOfferings()
@@ -78,7 +80,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
     setError(null)
     setBatchSummary(null)
     try {
-      const res = await api.batchGeneratePapers({ max_historical_reuse: 0.20 })
+      const res = await api.batchGeneratePapers({ max_historical_reuse: pyqCapPercent / 100 })
       const okCount = res.results.filter((r: any) => r.status === 'generated').length
       setBatchSummary(`Batch generated Set A & Set B for ${okCount}/${res.processed} ready subjects.`)
       refreshOfferings()
@@ -136,6 +138,17 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white border border-zinc-200 text-xs text-zinc-600">
+              <span className="font-medium">PYQ Cap:</span>
+              <select
+                value={pyqCapPercent}
+                onChange={(e) => setPyqCapPercent(Number(e.target.value))}
+                className="font-mono font-semibold text-[#0F172A] bg-transparent focus:outline-none cursor-pointer"
+              >
+                <option value={40}>40% (Planned)</option>
+                <option value={20}>20% (Strict)</option>
+              </select>
+            </label>
             <button
               onClick={handleBatchGenerate}
               disabled={batchLoading || loading}
@@ -266,22 +279,27 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200 border border-zinc-200 rounded-md bg-white">
           <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-zinc-500">
-              <span>Repeated Concepts</span>
+              <span>Anti-Bias Score</span>
               <span className="inline-flex items-center gap-1 text-[11px] text-zinc-700">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                Verified
+                {currentPaper?.fairness_report ? currentPaper.fairness_report.bias_verdict.split('·')[0].trim() : 'PoC'}
               </span>
             </div>
             <div className="my-1.5">
-              <span className="text-xl font-semibold font-mono text-[#0F172A]">0</span>
+              <span className="text-xl font-semibold font-mono text-[#0F172A]">
+                {currentPaper?.fairness_report ? `${currentPaper.fairness_report.anti_bias_score.toFixed(1)}` : '—'}
+                <span className="text-xs font-sans font-normal text-zinc-500"> / 100</span>
+              </span>
             </div>
-            <span className="text-[11px] text-zinc-500">Hard cluster constraint</span>
+            <span className="text-[11px] text-zinc-500">
+              {currentPaper?.fairness_report ? `Bias index ${currentPaper.fairness_report.bias_index.toFixed(1)}` : 'Generate paper to audit'}
+            </span>
           </div>
 
           <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-zinc-500">
-              <span>5-Year Freshness</span>
-              <span className="text-[11px] font-mono text-zinc-600">&le; 20% limit</span>
+              <span>5-Year PYQ Overlap</span>
+              <span className="text-[11px] font-mono text-zinc-600">&le; {pyqCapPercent}% limit</span>
             </div>
             <div className="my-1.5">
               <span className="text-xl font-semibold font-mono text-[#0F172A]">
@@ -323,6 +341,30 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
           </div>
         </div>
       </div>
+
+      {/* Link to Dedicated Bias & Fairness Analytics Page */}
+      {currentPaper && onOpenMetrics && (
+        <div className="bg-[#F8FAFC] border border-zinc-200 rounded-md px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            <span className="font-medium text-[#0F172A]">
+              Bias &amp; Fairness Analytics ready for <span className="font-mono font-semibold">{currentPaper.paper_id}</span>
+            </span>
+            {currentPaper.fairness_report && (
+              <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+                Score {currentPaper.fairness_report.anti_bias_score.toFixed(1)} / 100
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onOpenMetrics}
+            className="px-3.5 py-1.5 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition"
+          >
+            Open Bias &amp; Metrics Page &rarr;
+          </button>
+        </div>
+      )}
 
       {/* Question Paper Preview (Academic Typeset Document) */}
       {currentPaper && (
@@ -541,8 +583,8 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
         )}
       </div>
 
-      {/* Proof of Concept: Data Provenance Flowchart & Audit Preservation Tree */}
-      <PipelineFlowchart currentPaper={currentPaper} />
+      {/* Paper Reassembly Provenance: Authors, Concepts & Bias Controls */}
+      <AssemblyProvenance currentPaper={currentPaper} />
     </div>
   )
 }

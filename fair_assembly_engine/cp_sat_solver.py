@@ -9,8 +9,10 @@ from ortools.sat.python import cp_model
 
 try:
     from .models import PaperSection
+    from .fairness_metrics import compute_paper_fairness_metrics
 except ImportError:
     from models import PaperSection
+    from fairness_metrics import compute_paper_fairness_metrics
 
 
 class PaperAssemblyEngine:
@@ -304,7 +306,7 @@ class PaperAssemblyEngine:
 
         paper_id = f"GIT-SPM-2026-{set_type.replace(' ', '')}-{secrets.token_hex(3).upper()}"
 
-        return {
+        paper_dict = {
             "paper_id": paper_id,
             "version": self.paper_version,
             "course_title": "Software Project Management",
@@ -322,6 +324,10 @@ class PaperAssemblyEngine:
             "co_distribution": co_counts,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+        paper_dict["fairness_report"] = compute_paper_fairness_metrics(
+            paper_dict, max_historical_reuse=self.max_historical_reuse
+        )
+        return paper_dict
 
     def assemble_set_a_and_b(
         self, pool: List[Dict], max_attempts: int = 5

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.core.auth import require_role
 from app.db.data_store import db
+from app.db.models import QuestionModel, SessionLocal
 
 router = APIRouter(prefix="/questions/ocr", tags=["OCR Question Ingestion"])
 
@@ -192,14 +193,37 @@ def ocr_confirm(
             cleaned = _validate_confirm_row(raw_row)
             saved = db.add_question(cleaned)
             saved_count += 1
+            qid = saved.get("id")
+            encrypted_preview: Optional[Dict[str, str]] = None
+            if qid:
+                s = SessionLocal()
+                try:
+                    qm = s.query(QuestionModel).filter(QuestionModel.id == qid).first()
+                    if qm:
+                        ct = qm.encrypted_ciphertext or ""
+                        dk = qm.encrypted_wrapped_dek or ""
+                        nc = qm.encrypted_nonce or ""
+                        encrypted_preview = {
+                            "algorithm": "AES-256-GCM (DEK/KEK)",
+                            "ciphertext_preview": (ct[:40] + "…") if len(ct) > 40 else ct,
+                            "nonce_preview": (nc[:16] + "…") if len(nc) > 16 else nc,
+                            "wrapped_dek_preview": (dk[:24] + "…") if len(dk) > 24 else dk,
+                        }
+                finally:
+                    s.close()
             results.append(
                 {
                     "index": idx,
                     "status": "saved",
-                    "question_id": saved.get("id"),
+                    "question_id": qid,
+                    "cleaned_text": saved.get("text", cleaned["text"]),
                     "is_duplicate_cluster": saved.get("is_duplicate_cluster", False),
                     "concept_cluster_id": saved.get("concept_cluster_id", ""),
+                    "raw_difficulty": saved.get("raw_difficulty"),
+                    "calibrated_difficulty": saved.get("calibrated_difficulty"),
+                    "z_score": saved.get("z_score"),
                     "difficulty_label": saved.get("difficulty_label", "MEDIUM"),
+                    "encrypted_preview": encrypted_preview,
                     "error": None,
                 }
             )

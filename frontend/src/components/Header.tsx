@@ -22,17 +22,20 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout
 }) => {
   const roleLabel = {
-    CONTROLLER: 'Exam Controller',
+    CONTROLLER: 'VTU Exam Controller',
     SETTER: 'Faculty Setter',
-    DEAN: 'Exam Dean / CoE'
+    DEAN: 'Exam Dean / CoE',
+    DEPUTY_DEAN: 'Deputy Exam Dean',
+    SENIOR_FACULTY: 'Senior Faculty'
   }[currentUser?.role || 'CONTROLLER']
 
   const allTabs = [
+    { id: 'ocr_ingest', label: 'OCR Scan & Ingest', allowedRoles: ['CONTROLLER', 'SETTER'] },
     { id: 'authoring', label: 'Author Question', allowedRoles: ['SETTER'] },
-    { id: 'ocr_ingest', label: 'OCR Scan & Ingest', allowedRoles: ['SETTER'] },
     { id: 'assembly', label: 'Paper Assembly', allowedRoles: ['CONTROLLER'] },
+    { id: 'metrics', label: 'Bias & Metrics', allowedRoles: ['CONTROLLER', 'DEAN'] },
     { id: 'emergency', label: 'Leak Response (Set B)', allowedRoles: ['CONTROLLER'] },
-    { id: 'release', label: 'T-40 Release & Print', allowedRoles: ['DEAN'] },
+    { id: 'release', label: 'Paper Release (2-of-3)', allowedRoles: ['DEAN', 'DEPUTY_DEAN', 'SENIOR_FACULTY'] },
     { id: 'audit', label: 'Audit Trail', allowedRoles: ['CONTROLLER', 'DEAN'] },
   ]
 
@@ -51,8 +54,8 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="bg-[#FEF2F2] border-b border-red-200 px-4 sm:px-6 py-2 text-xs text-red-800 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
-            <span className="font-semibold uppercase tracking-wide">Security Emergency Active:</span>
-            <span>Set A revoked. Emergency Set B activated across all examination centers.</span>
+            <span className="font-semibold uppercase tracking-wide">Security Notice — Set A Deprecated:</span>
+            <span>VTU Central Command has revoked Set A and activated Emergency Set B. All institutions must re-fetch Set B (2-of-3 authorization required).</span>
           </div>
           <span className="font-mono text-[11px] font-semibold text-red-900">
             PK-LEAK-SEC

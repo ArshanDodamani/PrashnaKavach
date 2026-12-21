@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Header } from './components/Header'
 import { LoginPage } from './components/LoginPage'
 import { AssemblyTab } from './components/AssemblyTab'
+import { FairnessMetricsPage } from './components/FairnessMetricsPage'
 import { AuthoringTab } from './components/AuthoringTab'
 import { ReleaseTab } from './components/ReleaseTab'
 import { EmergencyTab } from './components/EmergencyTab'
@@ -14,13 +15,15 @@ import { ShieldAlert, ArrowRight, Shield } from 'lucide-react'
 
 const ROLE_TABS: Record<User['role'], string[]> = {
   SETTER: ['authoring', 'ocr_ingest'],
-  CONTROLLER: ['assembly', 'emergency', 'audit'],
-  DEAN: ['release', 'audit'],
+  CONTROLLER: ['ocr_ingest', 'assembly', 'metrics', 'emergency', 'audit'],
+  DEAN: ['release', 'metrics', 'audit'],
+  DEPUTY_DEAN: ['release'],
+  SENIOR_FACULTY: ['release'],
 }
 
 function getDefaultTabForRole(role?: User['role']): string {
   if (role === 'SETTER') return 'authoring'
-  if (role === 'DEAN') return 'release'
+  if (role === 'DEAN' || role === 'DEPUTY_DEAN' || role === 'SENIOR_FACULTY') return 'release'
   return 'assembly'
 }
 
@@ -180,6 +183,14 @@ export function App() {
                 examState={examState}
                 onPapersGenerated={handlePapersGenerated}
                 onPapersRefresh={handleStateRefresh}
+                onOpenMetrics={() => setActiveTab('metrics')}
+              />
+            )}
+            {effectiveTab === 'metrics' && (
+              <FairnessMetricsPage
+                papers={papers}
+                defaultPaper={activePaper}
+                onGoToAssembly={() => setActiveTab('assembly')}
               />
             )}
             {effectiveTab === 'authoring' && (

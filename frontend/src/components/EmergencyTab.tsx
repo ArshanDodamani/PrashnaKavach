@@ -32,10 +32,10 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
     setTriggering(true)
     setError(null)
     try {
-      await api.triggerLeakAlert(reporter, reason)
+      await api.revokeSetACentral(reason, 'VTU_CENTRAL_COMMAND')
       onStateRefresh()
     } catch (err: any) {
-      setError(err.message || 'Failed to initiate leak alert')
+      setError(err.message || 'Failed to revoke Set A and activate Set B')
     } finally {
       setTriggering(false)
     }
@@ -87,10 +87,10 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
           <div>
             <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-red-700" />
-              <span>Emergency Set B Activation Console</span>
+              <span>VTU Central Leak Response Console</span>
             </h2>
             <p className="text-xs text-zinc-500 mt-1">
-              Two-person revocation protocol to invalidate Set A keys and activate disjoint Set B across centers.
+              Centralized 1-button command: VTU revokes Set A instantly and notifies all institutions to re-fetch Emergency Set B (2-of-3 quorum).
             </p>
           </div>
 
@@ -188,43 +188,30 @@ export const EmergencyTab: React.FC<EmergencyTabProps> = ({ examState, papers, o
             </div>
           </div>
         ) : (
-          <div className="p-5 bg-zinc-50/70 border border-zinc-200 rounded-md text-xs space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="font-semibold text-[#0F172A] block mb-1">
-                  Initiating Authority (1st Approver):
-                </label>
-                <input
-                  type="text"
-                  value={reporter}
-                  onChange={(e) => setReporter(e.target.value)}
-                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="font-semibold text-[#0F172A] block mb-1">
-                  Incident Simulation Trigger (Stage 1 of 2-Person Protocol):
-                </label>
-                <input
-                  type="text"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="State leak report or incident details..."
-                  className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
-                />
-              </div>
+          <div className="p-5 bg-zinc-50/70 border border-zinc-200 rounded-md text-xs space-y-4">
+            <div className="space-y-1.5">
+              <label className="font-semibold text-[#0F172A] block">
+                Leak Incident Report / Reason for Revocation:
+              </label>
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="State leak report or incident details..."
+                className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-xs text-[#0F172A] outline-none transition"
+              />
             </div>
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-zinc-500">
-                Stage 1 records the leak alert; a second independent authority must co-approve before Set A is revoked.
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-[11px] text-zinc-500 max-w-xl">
+                VTU holds central command authority so affiliated colleges do not need to vote. Pressing this button immediately deprecates Set A and pushes a Set B re-fetch notice to every institution dashboard.
               </span>
               <button
                 onClick={handleTrigger}
-                disabled={triggering}
-                className="px-4 py-2 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white font-medium text-xs transition flex items-center gap-2 shrink-0 disabled:opacity-50"
+                disabled={triggering || !reason.trim()}
+                className="px-5 py-2.5 rounded bg-red-700 hover:bg-red-800 text-white font-semibold text-xs transition flex items-center gap-2 shrink-0 disabled:opacity-50"
               >
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>{triggering ? 'Initiating Alert...' : 'Initiate Leak Alert (Stage 1)'}</span>
+                <ShieldAlert className="w-4 h-4" />
+                <span>{triggering ? 'Revoking Set A...' : 'Revoke Set A & Activate Set B'}</span>
               </button>
             </div>
           </div>

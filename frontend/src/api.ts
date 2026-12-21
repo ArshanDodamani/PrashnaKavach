@@ -164,7 +164,7 @@ export const api = {
   },
 
   async generatePapers(
-    max_historical_reuse: number = 0.20,
+    max_historical_reuse: number = 0.40,
     scope?: {
       department?: string
       scheme_year?: number
@@ -186,6 +186,26 @@ export const api = {
     if (!res.ok) {
       const err = await res.json()
       throw new Error(err.detail || 'Assembly failed')
+    }
+    return res.json()
+  },
+
+  async getPaperFairness(
+    paperId: string,
+    max_historical_reuse: number = 0.40
+  ): Promise<{
+    paper_id: string
+    set_type: string
+    course_code: string
+    fairness_report: import('./types').FairnessReport
+  }> {
+    const params = new URLSearchParams({ max_historical_reuse: String(max_historical_reuse) })
+    const res = await fetch(`${BASE_URL}/assembly/papers/${encodeURIComponent(paperId)}/fairness?${params.toString()}`, {
+      headers: getAuthHeaders()
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Failed to load fairness report')
     }
     return res.json()
   },
@@ -307,6 +327,43 @@ export const api = {
     if (!res.ok) {
       const err = await res.json()
       throw new Error(err.detail || 'Co-approval failed')
+    }
+    return res.json()
+  },
+
+  async revokeSetACentral(details: string, source: string = 'VTU_CENTRAL_COMMAND') {
+    const res = await fetch(`${BASE_URL}/release/leak-revoke-central`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ details, source })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Central Set B activation failed')
+    }
+    return res.json()
+  },
+
+  async getQuorumStatus(): Promise<import('./types').QuorumStatus> {
+    const res = await fetch(`${BASE_URL}/release/quorum-status`, {
+      headers: getAuthHeaders()
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Failed to fetch quorum status')
+    }
+    return res.json()
+  },
+
+  async approveQuorum(totp_code: string): Promise<import('./types').QuorumStatus> {
+    const res = await fetch(`${BASE_URL}/release/quorum-approve`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ totp_code })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Authorization failed')
     }
     return res.json()
   },

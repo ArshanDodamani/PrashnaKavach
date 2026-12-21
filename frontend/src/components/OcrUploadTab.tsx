@@ -22,6 +22,10 @@ import {
   User,
 } from '../types'
 import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
+import {
+  IngestionWorkflowModal,
+  WorkflowQuestionSnapshot,
+} from './IngestionWorkflowModal'
 
 interface OcrUploadTabProps {
   currentUser?: User | null
@@ -135,6 +139,8 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
   const [confirmSummary, setConfirmSummary] = useState<OcrConfirmResponse | null>(
     null
   )
+  const [workflowOpen, setWorkflowOpen] = useState(false)
+  const [workflowQuestions, setWorkflowQuestions] = useState<WorkflowQuestionSnapshot[]>([])
   const [lightboxImage, setLightboxImage] = useState<string | null>(null)
 
   const fetchHealth = async () => {
@@ -261,6 +267,23 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
     setConfirming(true)
     setConfirmError(null)
     setConfirmSummary(null)
+
+    const snapshots: WorkflowQuestionSnapshot[] = readyRows.map(r => ({
+      temp_id: r.temp_id,
+      raw_text: r.text.trim(),
+      module_no: r.module_no,
+      marks: r.marks,
+      co: r.co,
+      bloom: r.bloom,
+      setter_id: r.setter_id,
+      po_tags: r.poTagsInput
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean),
+      source_page: r.source_page,
+    }))
+    setWorkflowQuestions(snapshots)
+    setWorkflowOpen(true)
 
     const payload = readyRows.map(r => ({
       text: r.text.trim(),
@@ -471,6 +494,31 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
         )}
       </div>
 
+      {/* Compact Animated Pipeline Strip (VTU Postal PDF Workflow) */}
+      <div className="bg-[#F8FAFC] border border-zinc-200 rounded-md px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[#0F172A]">
+            {['PDF Scan', 'OCR Extract', 'Bloom/CO/PO', 'Clean', 'Dedup', 'AES-256', 'Push DB'].map((step, i, arr) => (
+              <React.Fragment key={step}>
+                <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 font-semibold">
+                  {i + 1}. {step}
+                </span>
+                {i < arr.length - 1 && <span className="text-zinc-400">&rarr;</span>}
+              </React.Fragment>
+            ))}
+          </div>
+          {workflowQuestions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setWorkflowOpen(true)}
+              className="text-[11px] font-medium text-[#1D4ED8] hover:underline"
+            >
+              Replay Workflow Animation
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Confirmation Result Banner */}
       {confirmSummary && (
         <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-3">
@@ -481,6 +529,13 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
                 Import Summary: {confirmSummary.saved_count} saved, {confirmSummary.failed_count} failed
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => setWorkflowOpen(true)}
+              className="px-3 py-1 rounded bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition"
+            >
+              View Pipeline Animation
+            </button>
           </div>
 
           <div className="overflow-x-auto">
@@ -838,6 +893,17 @@ export const OcrUploadTab: React.FC<OcrUploadTabProps> = ({
           </div>
         </div>
       )}
+
+      {/* Live Animated Ingestion & Encryption Workflow Modal */}
+      <IngestionWorkflowModal
+        isOpen={workflowOpen}
+        onClose={() => setWorkflowOpen(false)}
+        fileName={selectedFile?.name || 'scanned_paper.pdf'}
+        questions={workflowQuestions}
+        confirming={confirming}
+        confirmError={confirmError}
+        confirmSummary={confirmSummary}
+      />
 
       {/* Lightbox Modal for Crop Inspection */}
       {lightboxImage && (

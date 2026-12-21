@@ -16,30 +16,39 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const roles = [
     {
       role: 'CONTROLLER',
-      title: 'Exam Controller',
-      buttonLabel: 'Sign in as Exam Controller',
-      department: 'University Examination Branch · Level 1 Clearance',
+      title: 'VTU Exam Controller (Central Command)',
+      buttonLabel: 'Sign in as VTU Controller',
+      department: 'Visvesvaraya Technological University · Central Examination Branch',
       email: 'controller@vtu.ac.in',
       defaultPassword: 'controller123',
-      summary: 'Assemble Set A & Set B papers, manage leak revocation, and verify audit logs.'
-    },
-    {
-      role: 'SETTER',
-      title: 'Faculty / Paper Setter',
-      buttonLabel: 'Sign in as Faculty Setter',
-      department: 'Department of CSE · KLS GIT, Belagavi',
-      email: 'setter.sharma@git.edu',
-      defaultPassword: 'setter123',
-      summary: 'Author questions, upload scanned papers via OCR, and run NLP quality checks.'
+      summary: 'Upload scanned PDFs via OCR, assemble Set A & B, view Bias & Metrics, and revoke leaked Set A centrally.'
     },
     {
       role: 'DEAN',
-      title: 'Exam Dean / CoE',
+      title: 'Exam Dean / CoE · KLS GIT',
       buttonLabel: 'Sign in as Exam Dean',
-      department: 'Examination Center Superintendent · Center Code 2GI',
+      department: 'Key Holder 1 of 3 · Center Code 2GI',
       email: 'dean.git@git.edu',
       defaultPassword: 'dean123',
-      summary: 'Unlock sealed papers at T-40 with TOTP MFA + Shamir shares and print watermarked PDFs.'
+      summary: 'Authorize cached paper unlock (any 2 of 3 GIT key holders), view full paper & download watermarked PDF.'
+    },
+    {
+      role: 'DEPUTY_DEAN',
+      title: 'Deputy Exam Dean · KLS GIT',
+      buttonLabel: 'Sign in as Deputy Dean',
+      department: 'Key Holder 2 of 3 · Center Code 2GI',
+      email: 'deputy.dean@git.edu',
+      defaultPassword: 'deputy123',
+      summary: 'Second institutional authority for 2-of-3 quorum unlock of Set A or emergency Set B.'
+    },
+    {
+      role: 'SENIOR_FACULTY',
+      title: 'Senior Faculty · KLS GIT',
+      buttonLabel: 'Sign in as Senior Faculty',
+      department: 'Key Holder 3 of 3 · Center Code 2GI',
+      email: 'senior.faculty@git.edu',
+      defaultPassword: 'faculty123',
+      summary: 'Third institutional key holder for 2-of-3 quorum verification and paper decryption.'
     }
   ]
 
@@ -217,16 +226,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
                 <div className="p-3.5 bg-[#F8FAFC] border border-zinc-200 rounded text-xs text-zinc-600 font-mono space-y-1.5">
                   <div className="flex justify-between">
-                    <span>Controller:</span>
+                    <span>VTU Controller:</span>
                     <span>controller@vtu.ac.in / controller123</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Setter:</span>
-                    <span>setter.sharma@git.edu / setter123</span>
+                    <span>Exam Dean (GIT):</span>
+                    <span>dean.git@git.edu / dean123</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Dean / CoE:</span>
-                    <span>dean.git@git.edu / dean123</span>
+                    <span>Deputy Dean (GIT):</span>
+                    <span>deputy.dean@git.edu / deputy123</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Senior Faculty (GIT):</span>
+                    <span>senior.faculty@git.edu / faculty123</span>
                   </div>
                 </div>
 

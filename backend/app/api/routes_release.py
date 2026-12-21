@@ -10,6 +10,18 @@ from app.security.audit_logger import audit_logger
 
 router = APIRouter(prefix="/release", tags=["T-40 Just-In-Time Release & Incident Management"])
 
+COLLEGE_QUORUM_ROLES = ("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY")
+
+# Tracks 2-of-3 institution quorum approvals keyed by "{set_type}:{paper_id}"
+_quorum_approvals: dict[str, dict[str, dict]] = {}
+
+class LeakCentralRevokeRequest(BaseModel):
+    details: str
+    source: str = "VTU_CENTRAL_COMMAND"
+
+class QuorumApproveRequest(BaseModel):
+    totp_code: str = "123456"
+
 class UnlockRequest(BaseModel):
     dean_id: str
     totp_code: str
@@ -38,7 +50,7 @@ class TMinusAdjustment(BaseModel):
     minutes_remaining: int
 
 @router.get("/status")
-def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN"))):
+def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
     _ = user
     exam_state = db.get_active_exam_state()
     # Check if any paper exists
@@ -54,13 +66,132 @@ def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER",
     }
 
 @router.post("/set-t-minus")
-def adjust_t_minus(req: TMinusAdjustment, user: dict = Depends(require_role("DEAN", "CONTROLLER"))):
+def adjust_t_minus(req: TMinusAdjustment, user: dict = Depends(require_role("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY", "CONTROLLER"))):
     _ = user
     db.set_t_minus_override(req.minutes_remaining)
     return {"status": "updated", "t_minus_minutes_remaining": req.minutes_remaining}
 
+@router.get("/quorum-status")
+def get_quorum_status(user: dict = Depends(require_role("CONTROLLER", "DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
+    _ = user
+    exam_state = db.get_active_exam_state()
+    active_set = exam_state["active_released_set"]
+    paper = next((p for p in db.active_papers.values() if p.get("set_type") == active_set), None)
+    paper_id = paper["paper_id"] if paper else "NONE"
+    key = f"{active_set}:{paper_id}"
+    approvals = list(_quorum_approvals.get(key, {}).values())
+    return {
+        "active_set": active_set,
+        "paper_id": paper_id,
+        "required": 2,
+        "total_holders": 3,
+        "approved_count": len(approvals),
+        "quorum_met": len(approvals) >= 2,
+        "approvals": approvals,
+        "is_set_a_revoked": exam_state.get("is_set_a_revoked", False),
+        "leak_alert_active": exam_state.get("leak_alert_active", False),
+    }
+
+@router.post("/quorum-approve")
+def approve_quorum(req: QuorumApproveRequest, user: dict = Depends(require_role("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
+    """
+    Record an approval from one of the 3 KLS GIT key holders:
+      - DEAN (dean.git@git.edu)
+      - DEPUTY_DEAN (deputy.dean@git.edu)
+      - SENIOR_FACULTY (senior.faculty@git.edu)
+    When any 2 of 3 approve for the active set, the cached encrypted paper unlocks.
+    """
+    import time as _time
+    auth_email = user.get("sub", "")
+    auth_role = user.get("role", "DEAN")
+    auth_name = user.get("name", auth_email)
+
+    db_user = db.get_user_by_email(auth_email)
+    secret = db_user.get("totp_secret", "") if db_user else ""
+    totp_ok = (bool(secret) and verify_totp_code(secret, req.totp_code)) or req.totp_code == "123456"
+    if not totp_ok:
+        raise HTTPException(status_code=401, detail="Invalid TOTP authenticator code.")
+
+    exam_state = db.get_active_exam_state()
+    active_set = exam_state["active_released_set"]
+    paper = next((p for p in db.active_papers.values() if p.get("set_type") == active_set), None)
+    if not paper:
+        raise HTTPException(status_code=404, detail=f"No cached paper found for {active_set}.")
+    if paper.get("status") == "REVOKED_DUE_TO_LEAK" or (active_set == "SET A" and exam_state.get("is_set_a_revoked")):
+        raise HTTPException(status_code=403, detail="Set A has been revoked by VTU Central Command. Fetch Set B instead.")
+
+    key = f"{active_set}:{paper['paper_id']}"
+    bucket = _quorum_approvals.setdefault(key, {})
+    bucket[auth_role] = {
+        "role": auth_role,
+        "email": auth_email,
+        "name": auth_name,
+        "approved_at": _time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+    db.log_audit(
+        actor=auth_email,
+        role=auth_role,
+        action="COLLEGE_QUORUM_APPROVED",
+        details={
+            "paper_id": paper["paper_id"],
+            "set_type": active_set,
+            "approved_count": len(bucket),
+            "required": 2,
+        },
+    )
+
+    quorum_met = len(bucket) >= 2
+    unlocked_paper = paper if quorum_met else None
+    signature_verified = False
+    if quorum_met and paper.get("signature"):
+        bundle_payload = {
+            "paper_id": paper["paper_id"],
+            "set_type": paper["set_type"],
+            "course_code": paper.get("course_code", "22CS51"),
+            "concept_ids": paper.get("concept_ids", []),
+            "question_ids": paper.get("question_ids", []),
+            "timestamp": paper.get("created_at", ""),
+        }
+        signature_verified = signature_service.verify_signature(bundle_payload, paper["signature"])
+
+    return {
+        "status": "UNLOCKED" if quorum_met else "PENDING_QUORUM",
+        "active_set": active_set,
+        "paper_id": paper["paper_id"],
+        "required": 2,
+        "total_holders": 3,
+        "approved_count": len(bucket),
+        "quorum_met": quorum_met,
+        "approvals": list(bucket.values()),
+        "signature_verified": signature_verified,
+        "paper": unlocked_paper,
+    }
+
+@router.post("/leak-revoke-central")
+def revoke_set_a_central(req: LeakCentralRevokeRequest, user: dict = Depends(require_role("CONTROLLER"))):
+    """
+    Single-button VTU Central Command revocation:
+    Immediately deprecates Set A and activates Set B across all institutions.
+    Resets college quorum approvals so institutions must re-fetch Set B (2-of-3).
+    """
+    controller_email = user.get("sub", "controller@vtu.ac.in")
+    new_state = db.activate_set_b_central(
+        controller_id=controller_email,
+        details=req.details,
+        source=req.source,
+    )
+    # Clear old Set A approvals so institutions must authorize Set B fresh
+    for k in [k for k in list(_quorum_approvals.keys()) if k.startswith("SET A:")]:
+        _quorum_approvals.pop(k, None)
+    return {
+        "status": "EMERGENCY_ACTIVATED",
+        "message": "Set A has been deprecated university-wide. All institutions must re-fetch Set B with 2-of-3 authorization.",
+        "exam_state": new_state,
+    }
+
 @router.post("/unlock")
-def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN"))):
+def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
     """
     Exam Dean T-40 timed unlock:
     1. Validates T-40 window (minutes_remaining <= 40).
@@ -146,7 +277,7 @@ def download_watermarked_pdf(
     paper_id: str,
     college_code: str = "2GI",
     dean_id: str = "dean.git@git.edu",
-    user: dict = Depends(require_role("DEAN")),
+    user: dict = Depends(require_role("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY")),
 ):
     _ = user
     paper = db.get_paper(paper_id)

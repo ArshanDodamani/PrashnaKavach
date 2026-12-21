@@ -38,13 +38,15 @@ if os.path.exists(frontend_dist):
 
 @app.on_event("startup")
 def startup_event():
-    # Automatically pre-assemble Set A and Set B on startup so the system is immediately ready for inspection!
-    pool = db.get_questions(decrypt_for_display=True)
-    set_a, set_b = cp_sat_engine.assemble_set_a_and_b(pool)
-    if set_a:
-        db.store_paper(set_a)
-    if set_b:
-        db.store_paper(set_b)
+    # Leave papers empty on fresh startup so T-40 simulation / manual assembly runs cleanly.
+    # Set AUTO_ASSEMBLE_ON_STARTUP=true to pre-generate Set A & Set B at boot.
+    if os.getenv("AUTO_ASSEMBLE_ON_STARTUP", "false").lower() == "true":
+        pool = db.get_questions(decrypt_for_display=True)
+        set_a, set_b = cp_sat_engine.assemble_set_a_and_b(pool)
+        if set_a:
+            db.store_paper(set_a)
+        if set_b:
+            db.store_paper(set_b)
 
 @app.get("/{full_path:path}")
 def serve_frontend_spa(full_path: str):

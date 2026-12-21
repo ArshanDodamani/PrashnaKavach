@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers } from 'lucide-react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers, Play, RotateCcw, X } from 'lucide-react'
 import { CourseOffering, CourseScope, ExamState, Paper, Question } from '../types'
 import { api } from '../api'
 import { PipelineFlowchart } from './PipelineFlowchart'
@@ -30,6 +30,30 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
   const [checkerLoading, setCheckerLoading] = useState(false)
   const [checkerResult, setCheckerResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
+  const [simTMinus, setSimTMinus] = useState<number | null>(null)
+  const [simRunning, setSimRunning] = useState(false)
+  const [simNotice, setSimNotice] = useState<{ tone: 'info' | 'warning' | 'success'; message: string } | null>(null)
+  const simTimerRef = useRef<number | null>(null)
+  const hasTriggeredRef = useRef<Record<string, boolean>>({})
+  const triggerRef = useRef<() => Promise<void>>(async () => {})
+
+  const clearSimTimer = useCallback(() => {
+    if (simTimerRef.current !== null) {
+      window.clearInterval(simTimerRef.current)
+      simTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => clearSimTimer()
+  }, [clearSimTimer])
+
+  useEffect(() => {
+    clearSimTimer()
+    setSimRunning(false)
+    setSimTMinus(null)
+    setSimNotice(null)
+  }, [scope.department, scope.scheme_year, scope.semester, scope.course_code, clearSimTimer])
 
   const refreshOfferings = async () => {
     try {
@@ -57,7 +81,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
   const setB = [...scopedPapers].reverse().find(p => p.set_type === 'SET B') || null
   const currentPaper = activeSet === 'SET A' ? setA : setB
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (): Promise<boolean> => {
     setLoading(true)
     setError(null)
     setBatchSummary(null)
@@ -66,11 +90,125 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
       setMetrics(res.solver_metrics)
       onPapersGenerated(res.set_a, res.set_b)
       refreshOfferings()
+      return true
     } catch (err: any) {
       setError(err.message || 'Generation failed')
+      return false
     } finally {
       setLoading(false)
     }
+  }
+
+  const runT40Trigger = async () => {
+    const scopeKey = scope.course_code
+    if (hasTriggeredRef.current[scopeKey] || loading || batchLoading) return
+    hasTriggeredRef.current[scopeKey] = true
+
+    // 1. Leak / Failover Guard
+    const isLeakOrFailoverActive = Boolean(
+      examState?.leak_alert_active ||
+      examState?.is_set_a_revoked ||
+      examState?.active_released_set === 'SET B' ||
+      examState?.leak_incident_report?.status === 'PENDING_SECOND_APPROVAL'
+    )
+    if (isLeakOrFailoverActive) {
+      setSimNotice({
+        tone: 'warning',
+        message: 'T-40 auto-assembly skipped: leak incident / Set B failover is active.'
+      })
+      return
+    }
+
+    // 2. Existing Pair Guard (Idempotent)
+    const existingForScope = papers.filter((p) => {
+      const matchesCourse = p.course_code === scope.course_code
+      const pScheme = (p as Paper & { scheme_year?: number }).scheme_year
+      const matchesScheme = pScheme === undefined || pScheme === scope.scheme_year
+      return matchesCourse && matchesScheme
+    })
+    const hasSetA = existingForScope.some((p) => p.set_type === 'SET A')
+    const hasSetB = existingForScope.some((p) => p.set_type === 'SET B')
+    if (hasSetA && hasSetB) {
+      api.setTMinus(40).then(() => onPapersRefresh?.()).catch(() => {})
+      setSimNotice({
+        tone: 'info',
+        message: `T-40 Reached: Set A & Set B already sealed for ${scope.course_code}; skipped re-assembly.`
+      })
+      return
+    }
+
+    // 3. Offering Readiness Guard
+    const activeOffering = offerings.find(
+      (o) =>
+        o.course_code === scope.course_code &&
+        o.scheme_year === scope.scheme_year &&
+        o.department === scope.department &&
+        o.semester === scope.semester
+    )
+    if ((activeOffering && !activeOffering.ready_for_assembly) || scopeQuestions.length === 0) {
+      setSimNotice({
+        tone: 'warning',
+        message: `T-40 auto-assembly skipped: ${scope.course_code} bank is not ready for assembly (${scopeQuestions.length} questions in scope).`
+      })
+      return
+    }
+
+    // 4. Clean Generation Path (sync T-40 once, then generate)
+    await api.setTMinus(40).catch(() => {})
+    const ok = await handleGenerate()
+    if (ok) {
+      onPapersRefresh?.()
+      setSimNotice({
+        tone: 'success',
+        message: 'T-40 Triggered: Set A & disjoint Set B sealed and queued for Dean unlock (Shamir 2-of-3 + TOTP).'
+      })
+    }
+  }
+
+  triggerRef.current = runT40Trigger
+
+  const handleStartT40Sim = () => {
+    const scopeKey = scope.course_code
+    if (simRunning || loading || batchLoading) return
+    if (hasTriggeredRef.current[scopeKey]) {
+      setSimNotice({
+        tone: 'info',
+        message: `T-40 simulation already ran for ${scope.course_code}. Click Reset Simulation to re-arm.`
+      })
+      return
+    }
+
+    clearSimTimer()
+    setError(null)
+    setSimNotice(null)
+    setSimRunning(true)
+    let current = 45
+    setSimTMinus(current)
+
+    simTimerRef.current = window.setInterval(() => {
+      current -= 1
+      setSimTMinus(current)
+      if (current <= 40) {
+        clearSimTimer()
+        setSimRunning(false)
+        void triggerRef.current()
+      }
+    }, 1000)
+  }
+
+  const handleCancelT40Sim = () => {
+    clearSimTimer()
+    setSimRunning(false)
+    setSimTMinus(null)
+    setSimNotice({ tone: 'info', message: 'T-40 countdown cancelled.' })
+  }
+
+  const handleResetT40Sim = () => {
+    clearSimTimer()
+    setSimRunning(false)
+    setSimTMinus(null)
+    setSimNotice(null)
+    delete hasTriggeredRef.current[scope.course_code]
   }
 
   const handleBatchGenerate = async () => {
@@ -161,6 +299,77 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onP
           onChange={setScope}
           options={offerings.length > 0 ? offerings : DEFAULT_COURSE_OPTIONS}
         />
+
+        {/* Guarded T-40 Auto-Assembly Simulation Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 bg-[#F8FAFC] border border-zinc-200 rounded-md text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A]">
+              <Clock className="w-3.5 h-3.5 text-zinc-500" />
+              <span>T-40 Simulation</span>
+            </span>
+            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-zinc-200 text-[#0F172A]">
+              {simTMinus !== null ? `T-${simTMinus} min` : 'Idle (T-45 → T-40)'}
+            </span>
+            {simRunning && (
+              <span className="text-[11px] text-zinc-500">
+                Checking guards at T-40...
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {simRunning ? (
+              <button
+                type="button"
+                onClick={handleCancelT40Sim}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-[#0F172A] font-medium text-xs transition"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartT40Sim}
+                disabled={loading || batchLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-300 text-[#0F172A] font-medium text-xs transition disabled:opacity-50"
+              >
+                <Play className="w-3.5 h-3.5 text-zinc-600" />
+                <span>Simulate T-40 Countdown</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleResetT40Sim}
+              disabled={simRunning}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-600 hover:text-[#0F172A] font-medium text-xs transition disabled:opacity-40"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset Simulation</span>
+            </button>
+          </div>
+        </div>
+
+        {simNotice && (
+          <div
+            className={`p-3 rounded border text-xs flex items-center gap-2 ${
+              simNotice.tone === 'success'
+                ? 'bg-emerald-50/60 border-emerald-200 text-emerald-800'
+                : simNotice.tone === 'warning'
+                ? 'bg-amber-50/60 border-amber-200 text-amber-800'
+                : 'bg-[#F8FAFC] border-zinc-200 text-[#0F172A]'
+            }`}
+          >
+            {simNotice.tone === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            ) : simNotice.tone === 'warning' ? (
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+            ) : (
+              <Clock className="w-4 h-4 shrink-0 text-zinc-500" />
+            )}
+            <span>{simNotice.message}</span>
+          </div>
+        )}
 
         {/* Compact Subject Readiness Strip */}
         {offerings.length > 0 && (

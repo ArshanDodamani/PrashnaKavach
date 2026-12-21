@@ -251,6 +251,10 @@ export const api = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ reporter, details, source })
     })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Leak alert initiation failed')
+    }
     return res.json()
   },
 

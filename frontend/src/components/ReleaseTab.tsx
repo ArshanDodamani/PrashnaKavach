@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Clock, Lock, Unlock, Key, Download, ShieldCheck, AlertCircle, Printer, FileText, CheckCircle2 } from 'lucide-react'
 import { ExamState, Paper, User } from '../types'
 import { api } from '../api'
@@ -19,6 +19,11 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({ currentUser, examState, 
 
   const tMinus = examState?.t_minus_minutes_remaining ?? 38
   const isTimeLocked = tMinus > 40
+
+  useEffect(() => {
+    setIsUnlocked(false)
+    setUnlockedPaper(null)
+  }, [activePaper?.paper_id, examState?.active_released_set, examState?.is_set_a_revoked])
 
   const handleAdjustTMinus = async (minutes: number) => {
     await api.setTMinus(minutes)

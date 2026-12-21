@@ -80,6 +80,7 @@ def generate_papers(req: GeneratePapersRequest, user: dict = Depends(require_rol
     # Store papers in registry (replaces active Set A / Set B for this offering)
     db.store_paper(set_a)
     db.store_paper(set_b)
+    db.reset_exam_state_for_new_papers(course_code=req.course_code)
 
     # Calculate concept overlap to mathematically prove zero concept sharing
     set_a_concepts = set(set_a["concept_ids"])
@@ -173,6 +174,9 @@ def batch_generate_papers(req: BatchGenerateRequest, user: dict = Depends(requir
                 "status": "failed",
                 "error": cp_sat_engine.last_error or "Constraints unsatisfied",
             })
+
+    if any(r["status"] == "generated" for r in results):
+        db.reset_exam_state_for_new_papers()
 
     db.log_audit(
         actor="EXAM_CONTROLLER",

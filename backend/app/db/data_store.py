@@ -70,6 +70,7 @@ class DataStore:
                         for row in existing_audit
                     ]
                 self._seed_multi_scheme_if_missing(db)
+                self._ensure_second_controller(db)
                 return  # Already seeded with 22CS51
 
             # Seed users with real bcrypt hashes and TOTP secrets
@@ -77,6 +78,13 @@ class DataStore:
                 {
                     "id": "USR-001", "email": "controller@vtu.ac.in",
                     "name": "Prof. Exam Controller", "role": "CONTROLLER",
+                    "password": "controller123",
+                    "institution": "Visvesvaraya Technological University",
+                    "college_code": "", "college_name": ""
+                },
+                {
+                    "id": "USR-004", "email": "registrar.eval@vtu.ac.in",
+                    "name": "Registrar Evaluation (Co-Controller)", "role": "CONTROLLER",
                     "password": "controller123",
                     "institution": "Visvesvaraya Technological University",
                     "college_code": "", "college_name": ""
@@ -673,12 +681,59 @@ class DataStore:
         """For demo: set active T-minus simulation value."""
         self._t_minus_override = minutes
 
-    def initiate_leak_alert(self, reporter: str, details: str, source: str = "CONTROLLER_CONSOLE") -> Dict:
+    def reset_exam_state_for_new_papers(self, course_code: Optional[str] = None) -> Dict:
+        """Reset leak/revocation state back to fresh SET A when new papers are generated."""
+        db = SessionLocal()
+        try:
+            es = db.query(ExamStateModel).first()
+            if es:
+                if course_code:
+                    es.course_code = course_code
+                es.active_released_set = "SET A"
+                es.is_set_a_revoked = False
+                es.leak_alert_active = False
+                es.leak_report_json = "null"
+                self._persist_audit(
+                    db,
+                    "EXAM_CONTROLLER",
+                    "CONTROLLER",
+                    "EXAM_STATE_RESET_ON_REGENERATION",
+                    {"course_code": es.course_code, "active_released_set": "SET A"},
+                )
+                db.commit()
+            return self.get_exam_state()
+        finally:
+            db.close()
+
+    def _ensure_second_controller(self, db: Session):
+        if db.query(UserModel).filter(UserModel.email == "registrar.eval@vtu.ac.in").count() == 0:
+            user = UserModel(
+                id="USR-004",
+                email="registrar.eval@vtu.ac.in",
+                name="Registrar Evaluation (Co-Controller)",
+                password_hash=hash_password("controller123"),
+                role="CONTROLLER",
+                institution="Visvesvaraya Technological University",
+                college_code="",
+                college_name="",
+                totp_secret=generate_totp_secret(),
+            )
+            db.add(user)
+            db.commit()
+
+    def initiate_leak_alert(
+        self,
+        reporter: str,
+        details: str,
+        source: str = "CONTROLLER_CONSOLE",
+        approver_id: Optional[str] = None,
+    ) -> Dict:
         """
         Stage 1 of Two-Person Leak Response:
-        Records a pending leak incident without revoking Set A until a second
-        independent authority co-approves.
+        Records a pending leak incident bound to the authenticated JWT identity
+        without revoking Set A until a second independent authority co-approves.
         """
+        auth_id = approver_id or reporter
         db = SessionLocal()
         try:
             es = db.query(ExamStateModel).first()
@@ -688,26 +743,34 @@ class DataStore:
                 es.leak_report_json = json.dumps({
                     "reported_by": reporter,
                     "first_approver": reporter,
+                    "first_approver_id": auth_id,
                     "second_approver": None,
+                    "second_approver_id": None,
                     "source": source,
                     "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "details": details,
                     "status": "PENDING_SECOND_APPROVAL"
                 })
             self._persist_audit(
-                db, reporter, "CONTROLLER", "LEAK_ALERT_INITIATED_PENDING_APPROVAL",
-                {"reported_by": reporter, "source": source, "details": details}
+                db, auth_id, "CONTROLLER", "LEAK_ALERT_INITIATED_PENDING_APPROVAL",
+                {"reported_by": reporter, "first_approver_id": auth_id, "source": source, "details": details}
             )
             db.commit()
             return self.get_exam_state()
         finally:
             db.close()
 
-    def approve_leak_switch(self, approver: str, notes: str = "") -> Dict:
+    def approve_leak_switch(
+        self,
+        approver: str,
+        notes: str = "",
+        approver_id: Optional[str] = None,
+    ) -> Dict:
         """
         Stage 2 of Two-Person Leak Response:
-        Requires a distinct second approver to revoke Set A and activate Emergency Set B.
+        Requires a distinct second authenticated authority to revoke Set A and activate Emergency Set B.
         """
+        auth_id = approver_id or approver
         db = SessionLocal()
         try:
             es = db.query(ExamStateModel).first()
@@ -718,16 +781,21 @@ class DataStore:
             if not report or report.get("status") != "PENDING_SECOND_APPROVAL":
                 raise ValueError("No pending leak alert awaiting second-person approval.")
 
+            first_approver_id = report.get("first_approver_id") or report.get("first_approver") or report.get("reported_by")
             first_approver = report.get("first_approver") or report.get("reported_by")
-            if approver.strip().lower() == str(first_approver).strip().lower():
+            if (
+                auth_id.strip().lower() == str(first_approver_id).strip().lower()
+                or approver.strip().lower() == str(first_approver).strip().lower()
+            ):
                 raise PermissionError(
-                    f"Two-person rule violation: '{approver}' initiated the alert and cannot co-approve it."
+                    "Two-person rule violation: Stage 2 must be approved by a different authenticated authority."
                 )
 
             es.leak_alert_active = True
             es.is_set_a_revoked = True
             es.active_released_set = "SET B"
             report["second_approver"] = approver
+            report["second_approver_id"] = auth_id
             report["approved_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ")
             report["approval_notes"] = notes
             report["status"] = "SET_A_REVOKED_SET_B_ACTIVATED"
@@ -744,10 +812,12 @@ class DataStore:
                 pm.status = data["status"]
 
             self._persist_audit(
-                db, approver, "CONTROLLER", "EMERGENCY_SET_B_ACTIVATED",
+                db, auth_id, "CONTROLLER", "EMERGENCY_SET_B_ACTIVATED",
                 {
                     "first_approver": first_approver,
+                    "first_approver_id": first_approver_id,
                     "second_approver": approver,
+                    "second_approver_id": auth_id,
                     "reason": report.get("details", ""),
                     "notes": notes
                 }

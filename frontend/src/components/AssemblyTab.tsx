@@ -1,21 +1,27 @@
 import React, { useEffect, useState } from 'react'
 import { Cpu, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, FileText, Check, Clock, Layers } from 'lucide-react'
-import { CourseOffering, CourseScope, Paper, Question } from '../types'
+import { CourseOffering, CourseScope, ExamState, Paper, Question } from '../types'
 import { api } from '../api'
 import { PipelineFlowchart } from './PipelineFlowchart'
 import { DEFAULT_COURSE_OPTIONS, SubjectScopeSelector } from './SubjectScopeSelector'
 
 interface AssemblyTabProps {
   papers: Paper[]
+  examState?: ExamState | null
   onPapersGenerated: (setA: Paper, setB: Paper) => void
   onPapersRefresh?: () => void
 }
 
-export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenerated, onPapersRefresh }) => {
+export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, examState, onPapersGenerated, onPapersRefresh }) => {
   const [loading, setLoading] = useState(false)
   const [batchLoading, setBatchLoading] = useState(false)
   const [batchSummary, setBatchSummary] = useState<string | null>(null)
-  const [selectedSet, setSelectedSet] = useState<'SET A' | 'SET B'>('SET A')
+  const isLeaked = Boolean(
+    examState?.leak_alert_active ||
+    examState?.is_set_a_revoked ||
+    examState?.active_released_set === 'SET B'
+  )
+  const activeSet: 'SET A' | 'SET B' = isLeaked ? 'SET B' : 'SET A'
   const [scope, setScope] = useState<CourseScope>(DEFAULT_COURSE_OPTIONS[0])
   const [offerings, setOfferings] = useState<CourseOffering[]>([])
   const [scopeQuestions, setScopeQuestions] = useState<Question[]>([])
@@ -49,7 +55,7 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
   )
   const setA = [...scopedPapers].reverse().find(p => p.set_type === 'SET A') || null
   const setB = [...scopedPapers].reverse().find(p => p.set_type === 'SET B') || null
-  const currentPaper = selectedSet === 'SET A' ? setA : setB
+  const currentPaper = activeSet === 'SET A' ? setA : setB
 
   const handleGenerate = async () => {
     setLoading(true)
@@ -324,29 +330,16 @@ export const AssemblyTab: React.FC<AssemblyTabProps> = ({ papers, onPapersGenera
           {/* Header Bar with Set Switcher & Security Verification */}
           <div className="px-5 py-3 border-b border-zinc-200 bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              {/* Segmented Control for Set Selection */}
-              <div className="inline-flex bg-white p-0.5 rounded border border-zinc-200 text-xs">
-                <button
-                  onClick={() => setSelectedSet('SET A')}
-                  className={`px-3 py-1 rounded font-medium transition ${
-                    selectedSet === 'SET A'
-                      ? 'bg-[#0F172A] text-white'
-                      : 'text-zinc-600 hover:text-[#0F172A]'
-                  }`}
-                >
-                  Set A (Primary)
-                </button>
-                <button
-                  onClick={() => setSelectedSet('SET B')}
-                  className={`px-3 py-1 rounded font-medium transition ${
-                    selectedSet === 'SET B'
-                      ? 'bg-[#0F172A] text-white'
-                      : 'text-zinc-600 hover:text-[#0F172A]'
-                  }`}
-                >
-                  Set B (Emergency)
-                </button>
-              </div>
+              {/* Active Set Indicator (Only Set A when normal; Only Set B when leaked) */}
+              <span
+                className={`px-3 py-1 rounded font-medium text-xs border ${
+                  isLeaked
+                    ? 'bg-red-700 text-white border-red-800'
+                    : 'bg-[#0F172A] text-white border-[#0F172A]'
+                }`}
+              >
+                {isLeaked ? 'Set B (Emergency Active)' : 'Set A (Primary)'}
+              </span>
 
               <span className="text-xs font-mono font-semibold text-[#0F172A]">
                 {currentPaper.paper_id}

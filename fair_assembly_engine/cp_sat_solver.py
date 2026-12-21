@@ -324,22 +324,28 @@ class PaperAssemblyEngine:
         }
 
     def assemble_set_a_and_b(
-        self, pool: List[Dict]
+        self, pool: List[Dict], max_attempts: int = 5
     ) -> Tuple[Optional[Dict], Optional[Dict]]:
-        """Jointly assemble Set A and strictly concept-disjoint Set B."""
+        """Jointly assemble Set A and strictly concept-disjoint Set B with deterministic retries."""
         self.paper_version += 1
-        set_a = self.solve_paper(pool, set_type="SET A")
-        if not set_a:
-            return None, None
+        base_seed = secrets.randbelow(1_000_000)
+        for attempt in range(max_attempts):
+            seed_a = base_seed + attempt * 997
+            set_a = self.solve_paper(pool, set_type="SET A", random_seed=seed_a)
+            if not set_a:
+                continue
 
-        set_a_concepts = set(set_a["concept_ids"])
-        set_b = self.solve_paper(
-            pool, set_type="SET B", forbidden_concept_ids=set_a_concepts
-        )
-        if not set_b:
-            return None, None
+            set_a_concepts = set(set_a["concept_ids"])
+            set_b = self.solve_paper(
+                pool,
+                set_type="SET B",
+                forbidden_concept_ids=set_a_concepts,
+                random_seed=seed_a + 1,
+            )
+            if set_b:
+                return set_a, set_b
 
-        return set_a, set_b
+        return None, None
 
 
 cp_sat_engine = PaperAssemblyEngine()

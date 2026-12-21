@@ -78,6 +78,14 @@ export function App() {
     loadInitialData()
   }, [])
 
+  useEffect(() => {
+    if (!currentUser) return
+    const timer = setInterval(() => {
+      handleStateRefresh()
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [currentUser])
+
   // Auto-set initial tab based on role
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user)
@@ -118,7 +126,15 @@ export function App() {
     return <LoginPage onLoginSuccess={handleLoginSuccess} />
   }
 
-  const activePaper = papers.find(p => p.set_type === examState?.active_released_set) || papers[0] || null
+  const activePaper =
+    papers.find(
+      p =>
+        p.set_type === examState?.active_released_set &&
+        (!examState?.course_code || p.course_code === examState.course_code)
+    ) ||
+    papers.find(p => p.set_type === examState?.active_released_set) ||
+    papers[0] ||
+    null
 
   const allowedTabs = ROLE_TABS[currentUser.role] || ['assembly']
   const effectiveTab = allowedTabs.includes(activeTab)
@@ -161,6 +177,7 @@ export function App() {
             {effectiveTab === 'assembly' && (
               <AssemblyTab
                 papers={papers}
+                examState={examState}
                 onPapersGenerated={handlePapersGenerated}
                 onPapersRefresh={handleStateRefresh}
               />

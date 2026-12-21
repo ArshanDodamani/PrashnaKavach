@@ -203,32 +203,43 @@ def test_two_person_leak_approval_and_webhook():
     controller_headers = {
         "Authorization": f"Bearer {create_access_token({'sub': 'controller@vtu.ac.in', 'id': 'USR-001', 'name': 'Controller', 'role': 'CONTROLLER'})}"
     }
+    second_controller_headers = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'registrar.eval@vtu.ac.in', 'id': 'USR-004', 'name': 'Registrar Evaluation', 'role': 'CONTROLLER'})}"
+    }
     client = TestClient(app)
 
     try:
-        # Record external webhook
+        # Record external webhook (does not bypass two-person human approval)
         wh_res = client.post("/api/release/leak-webhook", json={
             "source": "SOCIAL_MONITOR_BOT",
             "incident_id": "INC-9001",
             "center_code": "2GI",
             "details": "Watermarked image detected online",
-            "auto_stage_alert": True
+            "auto_stage_alert": False
         }, headers=controller_headers)
         assert wh_res.status_code == 200
         assert wh_res.json()["exam_state"]["leak_alert_active"] is False
 
-        # Same initiator cannot co-approve
+        # Stage 1: Initiated by first authenticated controller
+        s1_res = client.post("/api/release/leak-alert", json={
+            "reporter": "Prof. Exam Controller",
+            "details": "Watermarked image detected online"
+        }, headers=controller_headers)
+        assert s1_res.status_code == 200
+        assert s1_res.json()["status"] == "PENDING_SECOND_APPROVAL"
+
+        # Same authenticated JWT cannot co-approve even with a spoofed approver string
         bad_approve = client.post("/api/release/leak-approve", json={
-            "approver": "WEBHOOK:SOCIAL_MONITOR_BOT",
+            "approver": "Registrar Evaluation (VTU)",
             "notes": "Self-approval attempt"
         }, headers=controller_headers)
-        assert bad_approve.status_code == 400
+        assert bad_approve.status_code == 403
 
-        # Distinct second approver succeeds
+        # Distinct second authenticated authority succeeds
         ok_approve = client.post("/api/release/leak-approve", json={
             "approver": "Registrar Evaluation (VTU)",
             "notes": "Co-approved"
-        }, headers=controller_headers)
+        }, headers=second_controller_headers)
         assert ok_approve.status_code == 200
         state = ok_approve.json()["exam_state"]
         assert state["leak_alert_active"] is True

@@ -32,7 +32,7 @@ class LeakWebhookRequest(BaseModel):
     watermark_trace: Optional[str] = None
     severity: str = "HIGH"
     details: str
-    auto_stage_alert: bool = True
+    auto_stage_alert: bool = False
 
 class TMinusAdjustment(BaseModel):
     minutes_remaining: int
@@ -100,6 +100,11 @@ def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN")))
     paper = next((p for p in db.active_papers.values() if p.get("set_type") == active_set), None)
     if not paper:
         raise HTTPException(status_code=404, detail=f"No generated paper found for {active_set}")
+    if (
+        paper.get("status") == "REVOKED_DUE_TO_LEAK"
+        or (paper.get("set_type") == "SET A" and exam_state.get("is_set_a_revoked"))
+    ):
+        raise HTTPException(status_code=403, detail="Paper has been revoked due to a security leak.")
 
     bundle_payload = {
         "paper_id": paper["paper_id"],
@@ -148,6 +153,14 @@ def download_watermarked_pdf(
     if not paper:
         raise HTTPException(status_code=404, detail="Paper not found")
 
+    exam_state = db.get_active_exam_state()
+    if (
+        paper.get("status") == "REVOKED_DUE_TO_LEAK"
+        or (paper.get("set_type") == "SET A" and exam_state.get("is_set_a_revoked"))
+        or paper.get("set_type") != exam_state.get("active_released_set")
+    ):
+        raise HTTPException(status_code=403, detail="Paper has been revoked due to a security leak.")
+
     pdf_bytes = PaperWatermarker.generate_exam_pdf(
         paper_data=paper,
         college_code=college_code,
@@ -173,13 +186,18 @@ def download_watermarked_pdf(
 
 @router.post("/leak-alert")
 def trigger_leak_emergency_switch(req: LeakAlertRequest, user: dict = Depends(require_role("CONTROLLER"))):
-    _ = user
     """
     Stage 1 of Two-Person Emergency Set B Switch:
-    Initiates a pending leak alert. Set A remains active until a second
-    independent authority co-approves via POST /api/release/leak-approve.
+    Initiates a pending leak alert bound to the authenticated JWT identity.
+    Set A remains active until a second independent authority co-approves via POST /api/release/leak-approve.
     """
-    new_state = db.initiate_leak_alert(reporter=req.reporter, details=req.details, source=req.source)
+    auth_email = user.get("sub", req.reporter)
+    new_state = db.initiate_leak_alert(
+        reporter=req.reporter,
+        details=req.details,
+        source=req.source,
+        approver_id=auth_email,
+    )
     return {
         "status": "PENDING_SECOND_APPROVAL",
         "message": "Leak alert recorded. Awaiting second-person co-approval before revoking Set A and activating Set B.",
@@ -188,16 +206,20 @@ def trigger_leak_emergency_switch(req: LeakAlertRequest, user: dict = Depends(re
 
 @router.post("/leak-approve")
 def approve_leak_emergency_switch(req: LeakApproveRequest, user: dict = Depends(require_role("CONTROLLER"))):
-    _ = user
     """
     Stage 2 of Two-Person Emergency Set B Switch:
-    Co-approves a pending leak alert (must be a different authority than the initiator),
+    Co-approves a pending leak alert (must be a different authenticated JWT authority than Stage 1),
     revokes Set A, and activates disjoint Emergency Set B.
     """
+    auth_email = user.get("sub", req.approver)
     try:
-        new_state = db.approve_leak_switch(approver=req.approver, notes=req.notes)
+        new_state = db.approve_leak_switch(
+            approver=req.approver,
+            notes=req.notes,
+            approver_id=auth_email,
+        )
     except PermissionError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -212,19 +234,11 @@ def receive_leak_webhook(req: LeakWebhookRequest, user: dict = Depends(require_r
     _ = user
     """
     External leak-detection webhook receiver.
-    Records incident and forensic watermark trace metadata in the hash-chained audit log,
-    and optionally stages a pending leak alert for two-person approval.
+    Records incident and forensic watermark trace metadata in the hash-chained audit log.
+    Two distinct human JWT approvals remain required before revoking Set A.
     """
     payload = req.model_dump()
-    db.record_leak_webhook(payload)
-    if req.auto_stage_alert:
-        state = db.initiate_leak_alert(
-            reporter=f"WEBHOOK:{req.source}",
-            details=req.details,
-            source=req.source
-        )
-    else:
-        state = db.get_exam_state()
+    state = db.record_leak_webhook(payload)
 
     return {
         "status": "WEBHOOK_RECORDED",

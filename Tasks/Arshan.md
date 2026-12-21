@@ -118,3 +118,9 @@ Implement `EnvelopeEncryptionService`:
 - [x] Backend `pytest tests/ -v`: 22 passed (including `test_rbac_blocks_unauthenticated_requests` and `test_unlock_rejects_invalid_totp`).
 - [x] Frontend `npx tsc --noEmit && npm run build`: 0 errors.
 - [x] Note: a whole-frontend UI redesign experiment was tested on `backup/pre-ui-polish` (`559d48a`) and intentionally reverted to keep the original UI clean for the December 22 demo.
+
+### Guarded T-40 Simulation & Startup Gate (committed `d597d40`)
+- [x] **Guarded T-40 Countdown Simulation (`frontend/src/components/AssemblyTab.tsx`):** Added `Simulate T-40 Countdown`, `Cancel`, and `Reset Simulation` controls (`T-45 → T-40`, ~1s/tick) with ordered safety guards: one-shot ref guard (`hasTriggeredRef`), active leak / Set B failover guard, existing Set A & B pair idempotency guard, offering readiness check, and single `setTMinus(40)` sync.
+- [x] **Startup Auto-Assembly Gate (`backend/app/main.py`):** Gated `startup_event()` paper auto-assembly behind `AUTO_ASSEMBLE_ON_STARTUP=true` (defaults to `"false"`), so fresh DB startups seed users (4) and questions (225) with 0 pre-generated papers until manual generation or T-40 simulation runs.
+- [x] **Verification:** `npx tsc --noEmit && npm run build` passed (0 errors), backend `pytest tests/ -v` passed (22/22).
+- [x] **Windows `.exe` Assessment:** Completed read-only packaging feasibility audit; deferred `.exe` bundling until after the December 22 demo in favor of pre-warmed `.\start.ps1`.

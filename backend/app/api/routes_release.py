@@ -1,7 +1,11 @@
+import hashlib
+import secrets
+import time
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from typing import Optional, List
 from app.core.auth import require_role, verify_totp as verify_totp_code
+from app.core.config import settings
 from app.db.data_store import db
 from app.security.watermarker import PaperWatermarker
 from app.security.shamir_secret import ShamirSecretSharing
@@ -53,6 +57,8 @@ class TMinusAdjustment(BaseModel):
 def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER", "DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
     _ = user
     exam_state = db.get_active_exam_state()
+    release_window = settings.T_MINUS_RELEASE_MINUTES
+    exam_state["t_minus_release_minutes"] = release_window
     # Check if any paper exists
     papers = list(db.active_papers.values())
     active_set_name = exam_state["active_released_set"]
@@ -60,7 +66,8 @@ def get_release_status(user: dict = Depends(require_role("CONTROLLER", "SETTER",
 
     return {
         "exam_state": exam_state,
-        "is_unlocked": exam_state["t_minus_minutes_remaining"] <= 40 and not exam_state.get("is_locked", False),
+        "t_minus_release_minutes": release_window,
+        "is_unlocked": exam_state["t_minus_minutes_remaining"] <= release_window and not exam_state.get("is_locked", False),
         "active_paper": active_paper,
         "ed25519_university_public_key": signature_service.get_public_key_b64()
     }
@@ -75,6 +82,8 @@ def adjust_t_minus(req: TMinusAdjustment, user: dict = Depends(require_role("DEA
 def get_quorum_status(user: dict = Depends(require_role("CONTROLLER", "DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY"))):
     _ = user
     exam_state = db.get_active_exam_state()
+    release_window = settings.T_MINUS_RELEASE_MINUTES
+    t_minus = exam_state.get("t_minus_minutes_remaining", release_window)
     active_set = exam_state["active_released_set"]
     paper = next((p for p in db.active_papers.values() if p.get("set_type") == active_set), None)
     paper_id = paper["paper_id"] if paper else "NONE"
@@ -88,6 +97,9 @@ def get_quorum_status(user: dict = Depends(require_role("CONTROLLER", "DEAN", "D
         "approved_count": len(approvals),
         "quorum_met": len(approvals) >= 2,
         "approvals": approvals,
+        "t_minus_minutes_remaining": t_minus,
+        "t_minus_release_minutes": release_window,
+        "is_window_open": t_minus <= release_window,
         "is_set_a_revoked": exam_state.get("is_set_a_revoked", False),
         "leak_alert_active": exam_state.get("leak_alert_active", False),
     }
@@ -99,12 +111,20 @@ def approve_quorum(req: QuorumApproveRequest, user: dict = Depends(require_role(
       - DEAN (dean.git@git.edu)
       - DEPUTY_DEAN (deputy.dean@git.edu)
       - SENIOR_FACULTY (senior.faculty@git.edu)
-    When any 2 of 3 approve for the active set, the cached encrypted paper unlocks.
+    Enforces the T-40 release window gate before unlocking the T-24h pre-cached encrypted paper.
     """
-    import time as _time
     auth_email = user.get("sub", "")
     auth_role = user.get("role", "DEAN")
     auth_name = user.get("name", auth_email)
+
+    exam_state = db.get_active_exam_state()
+    release_window = settings.T_MINUS_RELEASE_MINUTES
+    t_minus = exam_state.get("t_minus_minutes_remaining", 0)
+    if t_minus > release_window:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Security Lock Active: Pre-cached paper cannot be authorized until T-{release_window}. Current time: T-{t_minus} min."
+        )
 
     db_user = db.get_user_by_email(auth_email)
     secret = db_user.get("totp_secret", "") if db_user else ""
@@ -112,7 +132,6 @@ def approve_quorum(req: QuorumApproveRequest, user: dict = Depends(require_role(
     if not totp_ok:
         raise HTTPException(status_code=401, detail="Invalid TOTP authenticator code.")
 
-    exam_state = db.get_active_exam_state()
     active_set = exam_state["active_released_set"]
     paper = next((p for p in db.active_papers.values() if p.get("set_type") == active_set), None)
     if not paper:
@@ -126,7 +145,7 @@ def approve_quorum(req: QuorumApproveRequest, user: dict = Depends(require_role(
         "role": auth_role,
         "email": auth_email,
         "name": auth_name,
-        "approved_at": _time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "approved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
 
     db.log_audit(
@@ -202,10 +221,11 @@ def unlock_paper(req: UnlockRequest, user: dict = Depends(require_role("DEAN", "
     """
     _ = user
     exam_state = db.get_active_exam_state()
-    if exam_state["t_minus_minutes_remaining"] > 40:
+    release_window = settings.T_MINUS_RELEASE_MINUTES
+    if exam_state["t_minus_minutes_remaining"] > release_window:
         raise HTTPException(
             status_code=403,
-            detail=f"Security Lock Active: Paper cannot be opened until T-40. Current time: T-{exam_state['t_minus_minutes_remaining']} min."
+            detail=f"Security Lock Active: Paper cannot be opened until T-{release_window}. Current time: T-{exam_state['t_minus_minutes_remaining']} min."
         )
 
     dean_user = db.get_user_by_email(req.dean_id)
@@ -279,12 +299,19 @@ def download_watermarked_pdf(
     dean_id: str = "dean.git@git.edu",
     user: dict = Depends(require_role("DEAN", "DEPUTY_DEAN", "SENIOR_FACULTY")),
 ):
-    _ = user
     paper = db.get_paper(paper_id)
     if not paper:
         raise HTTPException(status_code=404, detail="Paper not found")
 
     exam_state = db.get_active_exam_state()
+    release_window = settings.T_MINUS_RELEASE_MINUTES
+    t_minus = exam_state.get("t_minus_minutes_remaining", 0)
+    if t_minus > release_window:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Security Lock Active: Watermarked PDF cannot be exported until T-{release_window}. Current time: T-{t_minus} min."
+        )
+
     if (
         paper.get("status") == "REVOKED_DUE_TO_LEAK"
         or (paper.get("set_type") == "SET A" and exam_state.get("is_set_a_revoked"))
@@ -292,27 +319,52 @@ def download_watermarked_pdf(
     ):
         raise HTTPException(status_code=403, detail="Paper has been revoked due to a security leak.")
 
+    quorum_key = f"{paper.get('set_type')}:{paper_id}"
+    approvals = _quorum_approvals.get(quorum_key, {})
+    if len(approvals) < 2:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Quorum Required: 2 of 3 institutional key holders must approve {paper.get('set_type')} before PDF export ({len(approvals)}/2 approved)."
+        )
+
+    actor_email = user.get("sub") or dean_id
+    issued_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    nonce = secrets.token_hex(4)
+    trace_digest = hashlib.sha256(
+        f"{paper_id}|{college_code}|{actor_email}|{issued_at}|{nonce}".encode("utf-8")
+    ).hexdigest()
+    trace_id = f"WM-{trace_digest[:12].upper()}"
+
     pdf_bytes = PaperWatermarker.generate_exam_pdf(
         paper_data=paper,
         college_code=college_code,
-        dean_id=dean_id
+        dean_id=actor_email,
+        issued_at=issued_at,
+        trace_id=trace_id,
     )
+    pdf_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
 
     db.log_audit(
-        actor=dean_id,
-        role="DEAN",
+        actor=actor_email,
+        role=user.get("role", "DEAN"),
         action="WATERMARKED_PDF_RENDERED",
         details={
             "paper_id": paper_id,
             "college_code": college_code,
-            "forensic_watermark_applied": True
+            "forensic_watermark_applied": True,
+            "trace_id": trace_id,
+            "issued_at": issued_at,
+            "pdf_sha256": pdf_sha256,
         }
     )
 
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"inline; filename={paper_id}_{college_code}.pdf"}
+        headers={
+            "Content-Disposition": f"inline; filename={paper_id}_{college_code}.pdf",
+            "X-Forensic-Trace-Id": trace_id,
+        }
     )
 
 @router.post("/leak-alert")

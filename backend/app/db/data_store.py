@@ -35,6 +35,10 @@ class DataStore:
         self.syllabus = SPM_SYLLABUS
         self.syllabus_version: str = "2026.1"
         self._revalidation_pending_ids: set = set()
+        # Demo default is 38 min (inside the T-40 release window) so live walkthroughs
+        # can authorize & export immediately without manually adjusting the clock.
+        # Isolated unit tests in jit_release_engine/release_manager.py default to 60 (locked)
+        # to verify HTTP/PermissionError enforcement above settings.T_MINUS_RELEASE_MINUTES.
         self._t_minus_override: Optional[int] = 38
         init_db()
         self._seed_if_empty()

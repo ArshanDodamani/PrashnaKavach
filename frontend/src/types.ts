@@ -77,6 +77,9 @@ export interface QuorumStatus {
   approvals: QuorumApproval[]
   is_set_a_revoked: boolean
   leak_alert_active: boolean
+  t_minus_minutes_remaining?: number
+  t_minus_release_minutes?: number
+  is_window_open?: boolean
   paper?: Paper | null
   signature_verified?: boolean
 }
@@ -255,6 +258,7 @@ export interface ExamState {
   exam_date: string
   exam_time: string
   t_minus_minutes_remaining: number
+  t_minus_release_minutes?: number
   active_released_set: 'SET A' | 'SET B'
   is_set_a_revoked: boolean
   leak_alert_active: boolean

@@ -2,6 +2,8 @@
 
 import io
 import re
+import time
+from typing import Optional
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -34,21 +36,26 @@ def _draw_page_watermark_and_footer(
     dean_id: str,
     paper_id: str,
     page_num: int,
+    issued_at: Optional[str] = None,
+    trace_id: Optional[str] = None,
 ) -> None:
     """Draw diagonal institutional watermark and forensic footer on every page."""
+    release_ts = issued_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    trace_label = trace_id or release_ts
+
     c.saveState()
     c.setFont("Helvetica-Bold", 24)
     c.setFillColor(colors.Color(0.84, 0.84, 0.84, alpha=0.28))
     c.translate(width / 2, height / 2)
     c.rotate(38)
     c.drawCentredString(0, 14, college_name.upper())
-    c.setFont("Helvetica-Bold", 16)
-    c.drawCentredString(0, -16, f"PRASHNAKAVACH SECURE - {college_code} | T-40 | {dean_id}")
+    c.setFont("Helvetica-Bold", 15)
+    c.drawCentredString(0, -16, f"PRASHNAKAVACH SECURE - {college_code} | {trace_label} | {dean_id}")
     c.restoreState()
 
     c.setFont("Helvetica", 7)
     c.setFillColor(colors.HexColor("#64748b"))
-    c.drawString(LEFT_X, 24, f"Forensic Stamp: {college_code} | {dean_id} | {paper_id}")
+    c.drawString(LEFT_X, 24, f"Forensic Stamp: {college_code} | {dean_id} | {paper_id} | Trace: {trace_label} | Issued: {release_ts}")
     c.drawRightString(RIGHT_X, 24, f"Page {page_num}")
 
 
@@ -127,13 +134,19 @@ class PaperWatermarker:
         college_code: str = "2GI",
         college_name: str = "KLS Gogte Institute of Technology, Belagavi",
         dean_id: str = "dean.git@git.edu",
+        issued_at: Optional[str] = None,
+        trace_id: Optional[str] = None,
     ) -> bytes:
         buffer = io.BytesIO()
         c = canvas.Canvas(buffer, pagesize=letter)
         width, height = letter
         paper_id = paper_data.get("paper_id", "PK-2026")
         set_type = paper_data.get("set_type", "SET A")
+        release_ts = issued_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         c.setTitle(f"{paper_id}_{college_code}")
+        c.setAuthor(dean_id)
+        c.setSubject(f"PrashnaKavach Sealed Paper Release ({paper_id}, {set_type})")
+        c.setKeywords(f"paper_id={paper_id},college={college_code},trace_id={trace_id or 'LOCAL'},issued_at={release_ts}")
         page_num = 1
 
         def new_page(with_table_header: bool = True) -> float:
@@ -141,7 +154,8 @@ class PaperWatermarker:
             c.showPage()
             page_num += 1
             _draw_page_watermark_and_footer(
-                c, width, height, college_code, college_name, dean_id, paper_id, page_num
+                c, width, height, college_code, college_name, dean_id, paper_id, page_num,
+                issued_at=release_ts, trace_id=trace_id,
             )
             top_y = height - 42
             if with_table_header:
@@ -149,7 +163,8 @@ class PaperWatermarker:
             return top_y
 
         _draw_page_watermark_and_footer(
-            c, width, height, college_code, college_name, dean_id, paper_id, page_num
+            c, width, height, college_code, college_name, dean_id, paper_id, page_num,
+            issued_at=release_ts, trace_id=trace_id,
         )
 
         # --- Top University / Autonomous Header ---

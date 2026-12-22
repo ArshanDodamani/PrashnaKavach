@@ -245,7 +245,7 @@ export function App() {
         onLogout={handleLogout}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full print:max-w-none print:mx-0 print:p-0">
         {!isAuthorized ? (
           <div className="bg-white border border-zinc-200 rounded-md p-6 text-center max-w-md mx-auto my-12 space-y-4">
             <div>
@@ -317,7 +317,7 @@ export function App() {
         onClose={() => setBankModalOpen(false)}
       />
 
-      <footer className="border-t border-zinc-200 bg-[#F8FAFC] py-4 text-xs text-zinc-500">
+      <footer className="border-t border-zinc-200 bg-[#F8FAFC] py-4 text-xs text-zinc-500 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-medium text-[#0F172A]">
             PrashnaKavach · KLS Gogte Institute of Technology, Belagavi

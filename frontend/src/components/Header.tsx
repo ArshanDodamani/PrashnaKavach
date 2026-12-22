@@ -45,11 +45,12 @@ export const Header: React.FC<HeaderProps> = ({
     : allTabs
 
   const tMinus = examState?.t_minus_minutes_remaining ?? 38
-  const isWindowOpen = tMinus <= 40
+  const releaseWindow = examState?.t_minus_release_minutes ?? 40
+  const isWindowOpen = tMinus <= releaseWindow
   const activeSet = examState?.active_released_set || 'SET A'
 
   return (
-    <header className="border-b border-zinc-200 bg-white sticky top-0 z-40">
+    <header className="border-b border-zinc-200 bg-white sticky top-0 z-40 print:hidden">
       {/* Emergency Alert Banner */}
       {examState?.leak_alert_active && (
         <div className="bg-[#FEF2F2] border-b border-red-200 px-4 sm:px-6 py-2 text-xs text-red-800 flex flex-wrap items-center justify-between gap-2">

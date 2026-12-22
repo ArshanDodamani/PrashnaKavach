@@ -93,10 +93,10 @@ All 14 core cryptographic, optimization, NLP, two-person leak approval, and syll
    - Test typing a question with typos (e.g., `softare project managment`).
    - Observe real-time `pyspellchecker` NLP spelling detection with 1-click auto-fix, Bloom's level categorization (L1–L6), CO/PO tagging, per-setter difficulty normalization, and duplicate concept warnings.
    - Click **"Seal with AES-256-GCM"** to add it to the bank.
-3. **T-40 Just-In-Time Release Tab:**
-   - Toggle the timeline slider between **T-60 (Locked)** and **T-40 (Unlock Window)**.
-   - Enter the Dean's 6-digit TOTP code (`123456`) and combine the 2-of-3 Shamir key shares.
-   - Click **"Download Watermarked PDF"** to generate an official VTU exam paper stamped with Center Code (`2GI`) and forensic tracking codes.
+3. **T-40 Just-In-Time Release Tab (T-24h Pre-Cached Ciphertext):**
+   - Encrypted papers are pre-cached from VTU a day before the exam (`T-24h`) and remain time-locked until the `T-40` release window opens (shown in the top header and release status badge).
+   - Within `T-40`, enter each key holder's 6-digit TOTP code (`123456` for demo) and approve from any **2 of 3** institutional key holders (`DEAN`, `DEPUTY_DEAN`, `SENIOR_FACULTY`).
+   - Click **"Download Watermarked PDF"** to export a paper stamped with Center Code (`2GI`), UTC timestamp, and a unique forensic trace ID (`WM-...`), or click **"Print"** to print only the clean Question Paper.
 4. **Emergency Leak Simulation Tab (Two-Person Approval):**
    - Stage 1: Initiate a leak alert (or send a payload to `POST /api/release/leak-webhook`).
    - Stage 2: Co-approve with a distinct second authority to revoke Set A and activate non-repeating Set B in under 2 seconds.

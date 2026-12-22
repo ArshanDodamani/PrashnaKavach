@@ -43,6 +43,9 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
 
   const activeSet = examState?.active_released_set || 'SET A'
   const isSetARevoked = Boolean(examState?.is_set_a_revoked || examState?.leak_alert_active)
+  const releaseWindow = quorum?.t_minus_release_minutes ?? examState?.t_minus_release_minutes ?? 40
+  const tMinus = quorum?.t_minus_minutes_remaining ?? examState?.t_minus_minutes_remaining ?? 38
+  const isWindowOpen = tMinus <= releaseWindow
 
   const loadQuorum = useCallback(async () => {
     try {
@@ -65,7 +68,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
   const currentUserAlreadyApproved = Boolean(
     quorum?.approvals.some((a) => a.role === currentUser?.role)
   )
-  const isUnlocked = Boolean(quorum?.quorum_met && (unlockedPaper || activePaper))
+  const isUnlocked = Boolean(isWindowOpen && quorum?.quorum_met && (unlockedPaper || activePaper))
   const displayPaper = unlockedPaper || (isUnlocked ? activePaper : null)
 
   const handleApprove = async () => {
@@ -102,20 +105,29 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
   const approvedCount = quorum?.approved_count ?? 0
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-0">
       {/* Header */}
-      <div className="pb-5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="pb-5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="font-serif text-2xl font-normal tracking-tight text-[#0F172A] flex items-center gap-2">
             <Users className="w-5 h-5 text-zinc-500" />
             <span>KLS GIT Cached Paper Release (2-of-3 Quorum)</span>
           </h1>
           <p className="text-xs text-zinc-500 mt-1">
-            Pre-generated encrypted paper cached from VTU a day before the exam. Any <strong>2 of 3</strong> college key holders must authorize to decrypt and view it.
+            Encrypted paper pre-cached from VTU at <strong>T-24h</strong> (a day before the exam). Release unlocks at <strong>T-{releaseWindow}</strong> once any <strong>2 of 3</strong> college key holders authorize.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 text-xs">
+          <span
+            className={`px-3 py-1 rounded font-mono font-semibold border ${
+              isWindowOpen
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-amber-50 border-amber-200 text-amber-800'
+            }`}
+          >
+            T-{tMinus}m · {isWindowOpen ? `OPEN (≤ T-${releaseWindow})` : `LOCKED (T-${releaseWindow} gate)`}
+          </span>
           <span
             className={`px-3 py-1 rounded font-mono font-semibold border ${
               isSetARevoked
@@ -138,7 +150,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
 
       {/* VTU Deprecation Notice when Set B is activated */}
       {isSetARevoked && (
-        <div className="p-4 rounded-md bg-red-50 border border-red-200 flex flex-wrap items-start justify-between gap-3">
+        <div className="p-4 rounded-md bg-red-50 border border-red-200 flex flex-wrap items-start justify-between gap-3 print:hidden">
           <div className="flex items-start gap-2.5 text-xs text-red-800">
             <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
@@ -156,9 +168,9 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:block">
         {/* Left: 2-of-3 Quorum Panel */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="lg:col-span-4 space-y-4 print:hidden">
           <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-5">
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
               <div>
@@ -236,7 +248,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
                 maxLength={6}
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
-                disabled={isUnlocked || currentUserAlreadyApproved}
+                disabled={!isWindowOpen || isUnlocked || currentUserAlreadyApproved}
                 placeholder="123456"
                 className="w-full bg-white border border-zinc-300 focus:border-[#1D4ED8] rounded px-3 py-2 text-center text-base font-mono tracking-widest text-[#0F172A] outline-none disabled:opacity-50"
               />
@@ -255,10 +267,12 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
             <button
               type="button"
               onClick={handleApprove}
-              disabled={approving || isUnlocked || currentUserAlreadyApproved}
+              disabled={!isWindowOpen || approving || isUnlocked || currentUserAlreadyApproved}
               className={`w-full py-2.5 rounded text-xs font-semibold flex items-center justify-center gap-2 transition ${
                 isUnlocked
                   ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 cursor-default'
+                  : !isWindowOpen
+                  ? 'bg-amber-50 border border-amber-200 text-amber-800 cursor-not-allowed'
                   : currentUserAlreadyApproved
                   ? 'bg-sky-50 border border-sky-200 text-sky-800 cursor-default'
                   : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
@@ -268,6 +282,11 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
                 <>
                   <Unlock className="w-4 h-4" />
                   <span>2-of-3 Quorum Met · Paper Unlocked</span>
+                </>
+              ) : !isWindowOpen ? (
+                <>
+                  <Lock className="w-4 h-4" />
+                  <span>Time-Locked Until T-{releaseWindow}m (Now T-{tMinus}m)</span>
                 </>
               ) : currentUserAlreadyApproved ? (
                 <>
@@ -293,9 +312,9 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
         </div>
 
         {/* Right: Cached Paper Container & Full Decrypted View */}
-        <div className="lg:col-span-8">
-          <div className="bg-white border border-zinc-200 rounded-md overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200 bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
+        <div className="lg:col-span-8 print:col-span-12">
+          <div className="bg-white border border-zinc-200 rounded-md overflow-hidden print:border-0 print:rounded-none print:overflow-visible">
+            <div className="px-5 py-3.5 border-b border-zinc-200 bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3 print:hidden">
               <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-zinc-500" />
                 <span>
@@ -343,9 +362,9 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-6 sm:p-8 space-y-6">
+              <div className="p-6 sm:p-8 space-y-6 print:p-0 print:space-y-0">
                 {/* Verification Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-200 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-200 text-xs print:hidden">
                   <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-700">
                     <ShieldCheck className="w-4 h-4" />
                     2-of-3 Quorum Verified · Ed25519 Signature Intact
@@ -356,7 +375,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
                 </div>
 
                 {/* FULL Academic Paper View */}
-                <div className="font-serif space-y-6">
+                <div id="printable-qp" className="font-serif space-y-6">
                   <div className="text-center space-y-1 pb-4 border-b-2 border-[#0F172A]">
                     <div className="font-sans text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
                       Autonomous Institution · Belagavi
@@ -376,7 +395,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
 
                   {displayPaper.sections.map((section, sIdx) => (
                     <div key={sIdx} className="space-y-3">
-                      <div className="flex items-center justify-between border-b border-zinc-300 pb-1">
+                      <div className="flex items-center justify-between border-b border-zinc-300 pb-1 break-after-avoid">
                         <div>
                           <h4 className="text-sm font-semibold uppercase text-[#0F172A]">{section.title}</h4>
                           <p className="text-xs italic text-zinc-600">{section.instructions}</p>
@@ -388,7 +407,7 @@ export const ReleaseTab: React.FC<ReleaseTabProps> = ({
 
                       <div className="space-y-2.5">
                         {section.questions.map((q, qIdx) => (
-                          <div key={qIdx}>
+                          <div key={qIdx} className="break-inside-avoid">
                             <div className="flex items-start justify-between gap-4 py-1.5 text-sm">
                               <div className="space-y-0.5 flex-1">
                                 <span className="font-mono font-bold mr-2">{q.q_no}.</span>

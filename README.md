@@ -7,13 +7,14 @@
 
 ## 👥 Project Team & Roles
 
+## 👥 Project Team & Roles
+
 | Member | USN | Role & Module Responsibilities |
 | :--- | :--- | :--- |
 | **Mohammed Arsh Kotwal** | `2GI24CS079` | **M1: NLP & ML Pipeline** (Quality gate, Bloom classifier, CO tagger, SBERT paraphrase clustering, setter difficulty calibration & z-score) |
-| **Mohd Arshan Dodamani** | `2GI24CS080` | **M2: Paper Assembly Engine** (Google OR-Tools CP-SAT solver, VTU pattern constraints, 5-year freshness $\le 20\%$, zero duplicate concepts) |
+| **Mohd Arshan Dodamani** | `2GI24CS080` | **M2: Local OCR, Security Hardening & Launch Simulation** (Offline Python 3.11 PaddleOCR sidecar & human-in-the-loop ingestion UI, RBAC route lockdown, TOTP & Ed25519 release enforcement, Checker Mode & Leak Webhook UI, guarded T-40 countdown simulation & startup auto-assembly gate) |
 | **Mohmed Taha Khan** | `2GI24CS081` | **M3: Security & Release** (AES-256-GCM envelope encryption, Ed25519 digital signatures, Shamir's Secret Sharing 2-of-3 key split, hash-chained audit log) |
 | **MuhammadMaaz Kole** | `2GI24CS082` | **M4: Full-Stack & Deployment** (FastAPI backend, React 19 + TypeScript + Tailwind CSS portals, forensic watermarking, emergency leak trigger) |
-
 **Project Guide:** Prof. Pavan Korlahalli, Department of CSE, KLS GIT, Belagavi
 
 ---
